@@ -57,7 +57,7 @@ From an *x64 Native Tools Command Prompt for VS*:
 
 ```bat
 rem 1. The ReXGlue SDK v0.10.1 with our patches, and the native renderer with its patches
-rem    (once, and again whenever a patch changes). Built in this project's own folder, C:\rexglue-src-wwof.
+rem    (once, and again whenever a patch changes). Built in this project's own folder, C:\rexglue-src-wwof (or I:\rgsdk\rexglue-src-wwof if it exists).
 tools\build_native.bat
 
 rem 2. Generate the C++ from the XEX, then build the game.

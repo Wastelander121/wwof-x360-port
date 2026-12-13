@@ -2,7 +2,9 @@
 
 ReXGlue static recompilation of *Wanted: Weapons of Fate* (GRIN / Warner Bros. Interactive, 2009), built with the
 same ReXGlue SDK v0.10.1 and Skullburglar native renderer as the Bourne, Eat Lead, 007 Quantum of Solace, Madden and
-Blood Stone ports. Project name `wwof`. Folder `I:\360-ports\wwof` (moved from `%USERPROFILE%\source\repos\wwof` on 13 Dec). Started 2026-12-03.
+Blood Stone ports. Project name `wwof`. Folder `I:\360-ports\wwof` (moved from `%USERPROFILE%\source\repos\wwof` on 13 Dec); SDK work folder
+`I:\rgsdk\rexglue-src-wwof` (from `C:\rexglue-src-wwof`, 13 Dec: build_sdk.bat / build_installer.bat use it when it exists,
+and build_sdk.bat configures its build folder from scratch when the cache names another place). Started 2026-12-03.
 **This file is how work resumes after a context reset:** update it (here and the project copy `wwof/HANDOFF.md`)
 whenever something is found, decided or changed, not only at the end of a session, and keep "Resume here" current.
 
@@ -682,8 +684,8 @@ the last input with `--mnk_mode`; written at startup into prompts\keyboard.txt, 
 | Tools | `tools\xexinfo.py` |
 | Logs | `out\build\win-amd64-relwithdebinfo\logs` |
 | GitHub repository | `thegh0sts/wwof-x360-port` (public; first push 3 Dec 23:00, `de43f07`; launcher workflow in `.github/workflows/launcher.yml`) |
-| SDK | ReXGlue v0.10.1 (`bd833a2`) + Skullburglar's SDK patches + `tools/sdk-patches`, own folder `C:\rexglue-src-wwof` |
-| Native renderer | Skullburglar `67aacb28` + `native-plugin/patches` (patched tree: `C:\rexglue-src-wwof\skullburglar\src\gfx\vk`) |
+| SDK | ReXGlue v0.10.1 (`bd833a2`) + Skullburglar's SDK patches + `tools/sdk-patches`, own folder `I:\rgsdk\rexglue-src-wwof` (was `C:\rexglue-src-wwof` until 13 Dec) |
+| Native renderer | Skullburglar `67aacb28` + `native-plugin/patches` (patched tree: `I:\rgsdk\rexglue-src-wwof\skullburglar\src\gfx\vk`) |
 | User data | `Documents\wwof` |
 
 ## Commands (x64 Native Tools prompt)
@@ -691,9 +693,9 @@ the last input with `--mnk_mode`; written at startup into prompts\keyboard.txt, 
 ```bat
 cd /d I:\360-ports\wwof
 tools\build_native.bat
-C:\rexglue-src-wwof\rexglue-sdk\out\install\win-amd64\bin\rexgluerd.exe codegen wwof_manifest.toml
+I:\rgsdk\rexglue-src-wwof\rexglue-sdk\out\install\win-amd64\bin\rexgluerd.exe codegen wwof_manifest.toml
 rem add --ignore-stamp to codegen after an SDK codegen patch
-cmake --preset win-amd64-relwithdebinfo -DCMAKE_PREFIX_PATH=C:/rexglue-src-wwof/rexglue-sdk/out/install/win-amd64
+cmake --preset win-amd64-relwithdebinfo -DCMAKE_PREFIX_PATH=I:/rgsdk/rexglue-src-wwof/rexglue-sdk/out/install/win-amd64
 rem after moving the folder: add --fresh once (the build folder's cache keeps the old path)
 cmake --build out\build\win-amd64-relwithdebinfo
 out\build\win-amd64-relwithdebinfo\wwof.exe --game_data_root=%CD%\wwof-game

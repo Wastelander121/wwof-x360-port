@@ -5,7 +5,7 @@ rem
 rem Run from an "x64 Native Tools Command Prompt for VS" (it provides clang, cmake and ninja).
 rem Needs git and an internet connection. Takes a while: the SDK is a large build.
 rem
-rem   tools\build_sdk.bat [work folder]      (default C:\rexglue-src-wwof)
+rem   tools\build_sdk.bat [work folder]      (default I:\rgsdk\rexglue-src-wwof if it exists, else C:\rexglue-src-wwof)
 rem
 rem WWOF has its own work folder, as Blood Stone, 007, Eat Lead and Madden do: a shared
 rem folder made each project's build replace the others' renderer (007, 20-22 Nov).
@@ -34,6 +34,8 @@ set "OWN_PATCHES=wf43"
 set "PATCH_SET=%PATCHES% %OWN_PATCHES%"
 
 set "WORK=%~1"
+rem The work folder moved to I:\rgsdk on the developer's PC (13 Dec); C:\ stays the default elsewhere (GitHub's build).
+if "%WORK%"=="" if exist "I:\rgsdk\rexglue-src-wwof\rexglue-sdk" set "WORK=I:\rgsdk\rexglue-src-wwof"
 if "%WORK%"=="" set "WORK=C:\rexglue-src-wwof"
 set "SDK=%WORK%\rexglue-sdk"
 set "SKULL=%WORK%\skullburglar"
@@ -123,7 +125,17 @@ if "%TBC_NATIVE%"=="1" (
   set "EXTRA=-DREXGLUE_USE_VULKAN=OFF -DREXGLUE_BUILD_XENOS=ON -DREXGLUE_EXTRA_GPU_PLUGINS="
 )
 pushd "%SDK%"
-cmake --preset win-amd64 -DREXGLUE_ENABLE_FIDELITYFX=ON "-DPYTHON_EXECUTABLE=!PYEXE:\=/!" "-DPython3_EXECUTABLE=!PYEXE:\=/!" !EXTRA! || (popd & exit /b 1)
+rem A build folder configured in another place (the work folder was moved) keeps that place in its cache, and CMake
+rem refuses it: configure it from scratch then.
+set "FRESH="
+set "SDK_FWD=%SDK:\=/%"
+if exist out\build\win-amd64\CMakeCache.txt (
+  findstr /i /l /c:"CMAKE_CACHEFILE_DIR:INTERNAL=!SDK_FWD!/out/build/win-amd64" out\build\win-amd64\CMakeCache.txt >nul || (
+    echo The SDK build folder was set up in another place: configuring it from scratch.
+    set "FRESH=--fresh"
+  )
+)
+cmake !FRESH! --preset win-amd64 -DREXGLUE_ENABLE_FIDELITYFX=ON "-DPYTHON_EXECUTABLE=!PYEXE:\=/!" "-DPython3_EXECUTABLE=!PYEXE:\=/!" !EXTRA! || (popd & exit /b 1)
 rem A fresh install folder: files from earlier builds (the Release copies, the Xenos plugin) would
 rem otherwise stay in it and be packed into the installer's SDK bundle.
 if exist out\install\win-amd64 rmdir /s /q out\install\win-amd64
