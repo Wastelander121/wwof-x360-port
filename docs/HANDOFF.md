@@ -2,7 +2,7 @@
 
 ReXGlue static recompilation of *Wanted: Weapons of Fate* (GRIN / Warner Bros. Interactive, 2009), built with the
 same ReXGlue SDK v0.10.1 and Skullburglar native renderer as the Bourne, Eat Lead, 007 Quantum of Solace, Madden and
-Blood Stone ports. Project name `wwof`. Folder `%USERPROFILE%\source\repos\wwof`. Started 2026-12-03.
+Blood Stone ports. Project name `wwof`. Folder `I:\360-ports\wwof` (moved from `%USERPROFILE%\source\repos\wwof` on 13 Dec). Started 2026-12-03.
 **This file is how work resumes after a context reset:** update it (here and the project copy `wwof/HANDOFF.md`)
 whenever something is found, decided or changed, not only at the end of a session, and keep "Resume here" current.
 
@@ -677,7 +677,7 @@ the last input with `--mnk_mode`; written at startup into prompts\keyboard.txt, 
 
 | What | Where |
 |---|---|
-| Project folder | `%USERPROFILE%\source\repos\wwof` |
+| Project folder | `I:\360-ports\wwof` (was `%USERPROFILE%\source\repos\wwof` until 13 Dec) |
 | Game files (extracted disc) | `wwof\wwof-game` |
 | Tools | `tools\xexinfo.py` |
 | Logs | `out\build\win-amd64-relwithdebinfo\logs` |
@@ -689,11 +689,12 @@ the last input with `--mnk_mode`; written at startup into prompts\keyboard.txt, 
 ## Commands (x64 Native Tools prompt)
 
 ```bat
-cd %USERPROFILE%\source\repos\wwof
+cd /d I:\360-ports\wwof
 tools\build_native.bat
 C:\rexglue-src-wwof\rexglue-sdk\out\install\win-amd64\bin\rexgluerd.exe codegen wwof_manifest.toml
 rem add --ignore-stamp to codegen after an SDK codegen patch
 cmake --preset win-amd64-relwithdebinfo -DCMAKE_PREFIX_PATH=C:/rexglue-src-wwof/rexglue-sdk/out/install/win-amd64
+rem after moving the folder: add --fresh once (the build folder's cache keeps the old path)
 cmake --build out\build\win-amd64-relwithdebinfo
 out\build\win-amd64-relwithdebinfo\wwof.exe --game_data_root=%CD%\wwof-game
 rem trace: set BOTS_GFX_TRACE_TEXTURES=1 and add 2> trace.txt
