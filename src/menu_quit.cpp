@@ -167,12 +167,14 @@ local function wwof_on_title()
 	-- data\menu\menues.xmb the two title nodes (first_start_menu, start_menu) have profile_info="true" and the death
 	-- menu (also back_allowed="false") hasn't: QUIT showed on the death menu and holding B closed the game there.
 	-- 13 Dec: that lost the title's QUIT too (the parameter table hasn't profile_info: the menu takes it out). Of the
-	-- three nodes without back, only death_menu has main_string_rotation (50, in its table in the 14:36 log), so
-	-- that tells it apart; profile_info still counts as the title if it's ever there.
+	-- three nodes without back, only death_menu sets main_string_rotation (50 in the 14:36 log); every node's table
+	-- has the key, empty on the title (log 13 Dec 16:34: "main_string_rotation="), so only a value counts.
+	-- profile_info still counts as the title if it's ever there.
 	if type and type(n) == "table" then
 		local profile = rawget(n, "profile_info")
 		if profile == true or profile == "true" then return true end
-		if rawget(n, "main_string_rotation") ~= nil then return false end
+		local rotation = rawget(n, "main_string_rotation")
+		if rotation ~= nil and rotation ~= "" and rotation ~= false and rotation ~= 0 then return false end
 	end
 	-- The title menu's _name isn't a plain string (log 6 Dec 09:02: "table: ...", while Options' is "options"), so
 	-- it's told by its back rule instead: in data\menu\menues.xmb only first_start_menu, start_menu and death_menu

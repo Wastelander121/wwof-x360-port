@@ -80,6 +80,7 @@ black, look at what its background samples (draw trace while paused).
    prints profile_info.
    **13 Dec: that lost the title's QUIT** (the parameter table has no profile_info). Now: back not allowed and no
    main_string_rotation in the table (only death_menu has it of the three no-back nodes); profile_info true still = title.
+   16:34 log: every node has the key (title: empty), so only a non-empty value (death: 50) means the death menu.
 
 ### Aiming zoom (12 Dec 10:38, user): `--aim_zoom` in `src/fov.cpp` (default 1.0)
 
