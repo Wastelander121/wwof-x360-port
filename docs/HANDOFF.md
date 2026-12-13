@@ -78,6 +78,8 @@ black, look at what its background samples (draw trace while paused).
    the game. menues.xmb: first_start_menu / start_menu have profile_info="true", death_menu (back_allowed="false",
    main_string_rotation="50") hasn't. Title now = back not allowed and params.profile_info == true/"true"; the log line
    prints profile_info.
+   **13 Dec: that lost the title's QUIT** (the parameter table has no profile_info). Now: back not allowed and no
+   main_string_rotation in the table (only death_menu has it of the three no-back nodes); profile_info true still = title.
 
 ### Aiming zoom (12 Dec 10:38, user): `--aim_zoom` in `src/fov.cpp` (default 1.0)
 
