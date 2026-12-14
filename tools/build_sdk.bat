@@ -128,12 +128,21 @@ pushd "%SDK%"
 rem A build folder configured in another place (the work folder was moved) keeps that place in its caches, its
 rem downloads' sub-builds too (_deps\*-subbuild, which --fresh doesn't clear), and CMake refuses them: the build
 rem folder is deleted then and made again (a full SDK build).
+rem Each sub-build's cache is checked too: a configure run after the move (--fresh, 13 Dec) rewrote the main cache
+rem with the new place but left them.
 set "SDK_FWD=%SDK:\=/%"
+set "MOVED="
 if exist out\build\win-amd64\CMakeCache.txt (
-  findstr /i /l /c:"CMAKE_CACHEFILE_DIR:INTERNAL=!SDK_FWD!/out/build/win-amd64" out\build\win-amd64\CMakeCache.txt >nul || (
-    echo The SDK build folder was set up in another place: deleting it to build it again from scratch.
-    rmdir /s /q out\build\win-amd64
+  findstr /i /l /c:"CMAKE_CACHEFILE_DIR:INTERNAL=!SDK_FWD!/out/build/win-amd64" out\build\win-amd64\CMakeCache.txt >nul || set "MOVED=1"
+)
+for /d %%D in (out\build\win-amd64\_deps\*-subbuild) do (
+  if exist "%%D\CMakeCache.txt" (
+    findstr /i /l /c:"CMAKE_CACHEFILE_DIR:INTERNAL=!SDK_FWD!/out/build/win-amd64/_deps/%%~nxD" "%%D\CMakeCache.txt" >nul || set "MOVED=1"
   )
+)
+if defined MOVED (
+  echo The SDK build folder was set up in another place: deleting it to build it again from scratch.
+  rmdir /s /q out\build\win-amd64
 )
 cmake --preset win-amd64 -DREXGLUE_ENABLE_FIDELITYFX=ON "-DPYTHON_EXECUTABLE=!PYEXE:\=/!" "-DPython3_EXECUTABLE=!PYEXE:\=/!" !EXTRA! || (popd & exit /b 1)
 rem A fresh install folder: files from earlier builds (the Release copies, the Xenos plugin) would
