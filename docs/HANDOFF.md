@@ -42,9 +42,9 @@ black, look at what its background samples (draw trace while paused).
   Time Attack, Close Combat, Headshot). Shown: details = the act, state = the mode (paused: "Game is paused."); else
   the mode's text ("Navigating the main menu."). SDK patch **0044-presence-contexts.patch** (Bourne's 0026, context
   regenerated for WWOF's xgi_app.h which has the netplay include): presence::Contexts. **OWN_PATCHES wf45** (bundle
-  still wwof10, unreleased). Started from WwofApp::OnPostSetup. --discord_app_id is **empty** until the user makes the
-  Discord application "Wanted: Weapons of Fate" with a Rich Presence art asset "logo" (made 14 Dec from
-  tools/art/wanted_recomp.png, sent to the user, not in the repo); then put the ID in as the cvar's default. Launcher
+  still wwof10, unreleased). Started from WwofApp::OnPostSetup. --discord_app_id default **1581953394128592898** (the user's
+  Discord application "Wanted Weapons of Fate Recomp", 14 Dec 19:40), Rich Presence art asset "logo" (made 14 Dec from
+  tools/art/wanted_recomp.png, sent to the user, not in the repo). Launcher
   Game setup > Game "Discord activity" (discord_presence, on). Not yet confirmed that the game calls XUserSetContext
   (log "discord: <act> / <mode>").
 - **16:10** (Bourne's): SIXTEEN_TEN 1280x800 Steam Deck / 1920x1200 / 2560x1600 (experimental), RATIOS 16:9 | 16:10 |

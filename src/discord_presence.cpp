@@ -46,9 +46,9 @@
 
 REXCVAR_DEFINE_BOOL(discord_presence, true, "Discord",
                     "Show the act you're playing on your Discord profile while Discord is running");
-// The Discord application "Wanted: Weapons of Fate" (its Application ID; Rich Presence art asset "logo"). Empty until
-// the application is made: no activity then.
-REXCVAR_DEFINE_STRING(discord_app_id, "", "Discord",
+// The Discord application "Wanted Weapons of Fate Recomp" (made by the user 14 Dec; Rich Presence art asset "logo").
+// Discord shows its name as the game being played. Empty: no activity.
+REXCVAR_DEFINE_STRING(discord_app_id, "1581953394128592898", "Discord",
                       "The Discord application the activity is shown as (its Application ID)");
 
 namespace wwof::discord {

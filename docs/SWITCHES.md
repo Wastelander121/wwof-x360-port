@@ -26,7 +26,7 @@ starts the game). **L** = the launcher already sets it.
 | `gyro_sensitivity` | `1.0` | L | Gyro aiming speed: 1 turns the view as far as the controller turns |
 | `gyro_invert` | `false` | L | Gyro aiming: tilting the controller up looks down |
 | `discord_presence` | `true` | L | Show the act you're playing on your Discord profile while Discord is running |
-| `discord_app_id` | `""` |  | The Discord application the activity is shown as (its Application ID); empty: no activity |
+| `discord_app_id` | `"1581953394128592898"` |  | The Discord application the activity is shown as (its Application ID); empty: no activity |
 | `pad_prompts` | `"auto"` | L | Button prompts: auto (PlayStation buttons with a PlayStation pad, keys with keyboard and mouse), xbox,  playstation, keyboard |
 | `pad_prompts_active` | `0` |  | The buttons the prompts show now, 0 Xbox, 1 PlayStation, 2 keyboard; set by the game for the renderer |
 | `achievement_popups` | `true` | L | Show the achievement unlocked popup |
