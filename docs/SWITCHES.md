@@ -22,6 +22,9 @@ starts the game). **L** = the launcher already sets it.
 | `mouse_look_full_speed` | `2500.0` |  | Mouse on the right stick (turret): counts a second for a full push at mnk_sensitivity 1 |
 | `mouse_curve_range` | `400.0` |  | Curving a bullet (RB held): mouse counts for the arc's full bend at mnk_sensitivity 1 |
 | `mouse_curve_release` | `300.0` |  | Curving a bullet: ms the arc's stick stays after RB is let go (the game reads it to shoot) |
+| `gyro_aim` | `0` | L | Gyro aiming with a controller that has a gyro: 0 off, 1 always, 2 while aiming (left trigger held). Needs --pad_gyro |
+| `gyro_sensitivity` | `1.0` | L | Gyro aiming speed: 1 turns the view as far as the controller turns |
+| `gyro_invert` | `false` | L | Gyro aiming: tilting the controller up looks down |
 | `pad_prompts` | `"auto"` | L | Button prompts: auto (PlayStation buttons with a PlayStation pad, keys with keyboard and mouse), xbox,  playstation, keyboard |
 | `pad_prompts_active` | `0` |  | The buttons the prompts show now, 0 Xbox, 1 PlayStation, 2 keyboard; set by the game for the renderer |
 | `achievement_popups` | `true` | L | Show the achievement unlocked popup |
@@ -53,6 +56,7 @@ the native renderer, which doesn't read them), codegen and console commands.
 | Filesystem | `dump_path` | `""` |  | Specifies the directory to dump files to |
 | Filesystem | `allow_game_relative_writes` | `false` |  | Not useful to non-developers. Allows code to write to paths  relative to game://. Used for  generating test data to compare with original hardware. |
 | Input | `input_backend` | `"sdl"` |  | Input backend: sdl, xinput, or none (no controllers: keyboard and mouse only) |
+| Input | `pad_gyro` | `false` | L | Turn on the gyro of controllers that have one (SDK patch 0043; DualShock 4, DualSense, Switch Pro) |
 | Input | `shared_pads` | `true` |  |  |
 | Input | `guide_button` | `false` |  | Enable guide button pass-through |
 | Input | `vibration` | `true` | L | Enable controller vibration |

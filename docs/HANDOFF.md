@@ -33,6 +33,24 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Gyro aiming from 007 (14 Dec, user: "add gyro aiming from qos"; written, not built)
+
+SDK patch **0043-pad-gyro.patch** = 007's 0048 (applies cleanly on WWOF's tree after 0042): --pad_gyro turns on
+SDL3's gyro sensor on pads that have one, integrated in the event watch into degrees; rex::input::ConsumeGyroDelta /
+GyroAvailable / GyroLeftTrigger (pad_style.h). **OWN_PATCHES wf44, SDK_BUNDLE wwof10** (SDK rebuild:
+tools\build_native.bat). Game: src/mouse_look.cpp, cvars --gyro_aim 0/1/2 (2 = while the left trigger is held),
+--gyro_sensitivity (1 = the view turns as far as the pad), --gyro_invert. The camera controller hook (sub_82227CA8)
+now also runs without keyboard and mouse when gyro_aim is on: once a frame TakeGyro() turns the pad's degrees into
+radians added to +0x3C (yaw, left positive) / +0x40 (tilt, down positive) beside the mouse's turn, on controllers with
+rotation_speed / tilt_speed set; dropped while no camera runs (stale); left out of the mouse's "did the turn take"
+measure. Not covered: the turret (only the stick aims it), and no zoom scaling while aiming (1:1 in degrees whatever the
+aiming zoom). Logs "gyro aim: always / while aiming", "a controller with a gyro is connected", "turned X degrees left,
+Y up in the last second" (3). Launcher (007's): Controls > Controller > Gyro aiming block (gyro_enabled, gyro_ads "Only
+while aiming", gyro_sensitivity 50-300 %, gyro_invert; the last three only while it's on); hidden for Xbox controller,
+heading "Gyro aiming (PS only)" under Auto; game_cvars: pad_gyro + gyro_aim only with Auto / PlayStation controller.
+Syntax-checked (mouse_look.cpp against the patched SDK headers); launcher tested on the stand-in Tk. Test: build_native,
+cmake --build, PlayStation pad, look for the log lines; Steam Input may hold the gyro.
+
 ### Launcher: 007's sidebar layout, WWOF's colours (14 Dec, user: "copy the new launcher design from qos while keeping the existing colour theme")
 
 Ported from 007's a7d6514 / a42825e (13-14 Dec; Bourne did the same in 49209ac): installer/wwof_launcher.py's UI

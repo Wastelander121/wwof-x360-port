@@ -31,6 +31,14 @@
 // mouse_curve_release ms after RB is let go (user 15:39: curving good). The stick is written in the game's only pad
 // read, the XInputGetState wrapper sub_829C7F70 (a `b` to the XamInputGetState thunk 0x82BFECBC).
 // Only player 1 (user 0), where the SDK puts the keyboard and mouse. A pad's own right stick still turns the camera.
+//
+// Gyro aiming (user, 14 Dec, from the 007 port): --gyro_aim 0 off / 1 always / 2 while aiming (left trigger held),
+// --gyro_sensitivity, --gyro_invert. The SDK turns on the gyro of controllers that have one (SDK patch 0043,
+// --pad_gyro: DualShock 4, DualSense, Switch Pro; Xbox pads have none) and adds up how far the pad turned
+// (rex::input::ConsumeGyroDelta, degrees). That goes into the same camera angles as the mouse's turn, once a frame, at
+// 1 degree of view per degree of pad at --gyro_sensitivity 1; turning while no camera runs (menus, loading, cutscenes)
+// is dropped. It works with a controller whether or not keyboard and mouse is on, and isn't part of the "did the turn
+// take" measure (the turret's stick fallback is the mouse's only).
 #include "generated/default/wwof_pch.h"
 
 #include <algorithm>
@@ -44,6 +52,7 @@
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/input/mnk/mnk_input_driver.h>
+#include <rex/input/pad_style.h>
 #include <rex/logging.h>
 #include <rex/system/kernel_state.h>
 #include <rex/system/xmemory.h>
@@ -62,6 +71,15 @@ REXCVAR_DEFINE_DOUBLE(mouse_curve_range, 400.0, "Input",
                       "Curving a bullet (RB held): mouse counts for the arc's full bend at mnk_sensitivity 1");
 REXCVAR_DEFINE_DOUBLE(mouse_curve_release, 300.0, "Input",
                       "Curving a bullet: ms the arc's stick stays after RB is let go (the game reads it to shoot)");
+
+REXCVAR_DEFINE_INT32(gyro_aim, 0, "Input",
+                     "Gyro aiming with a controller that has a gyro: 0 off, 1 always, 2 while aiming (left trigger "
+                     "held). Needs --pad_gyro")
+    .range(0, 2);
+REXCVAR_DEFINE_DOUBLE(gyro_sensitivity, 1.0, "Input",
+                      "Gyro aiming speed: 1 turns the view as far as the controller turns")
+    .range(0.1, 10.0);
+REXCVAR_DEFINE_BOOL(gyro_invert, false, "Input", "Gyro aiming: tilting the controller up looks down");
 
 REX_EXTERN(__imp__sub_829C7F70);
 REX_EXTERN(__imp__sub_82227CA8);
@@ -121,6 +139,50 @@ uint64_t g_sig = 0, g_last_sig = 0, g_stick_sig = 0;  // the cameras: building t
 double g_stick_dx = 0.0, g_stick_dy = 0.0;
 double g_vx = 0.0, g_vy = 0.0;
 Clock::time_point g_last_read{};
+
+// Gyro: this frame's turn (radians), and what's been said in the log.
+double g_gyro_dx = 0.0, g_gyro_dy = 0.0;
+int g_gyro_mode = -1;
+bool g_gyro_told = false;
+int g_gyro_logged = 0;
+double g_gyro_sum_x = 0.0, g_gyro_sum_y = 0.0;
+Clock::time_point g_gyro_log_since{};
+
+constexpr float kAimTrigger = 0.3f;  // the left trigger counts as held from about a third of the way
+
+bool GyroOn() { return REXCVAR_GET(gyro_aim) != 0; }
+
+// The pad's turn since the last frame, as this frame's camera turn (radians; yaw left positive like the camera's
+// rotation angle, tilt down positive like its tilt). Always taken, so nothing piles up; dropped when stale.
+void TakeGyro(bool stale, Clock::time_point now) {
+  g_gyro_dx = g_gyro_dy = 0.0;
+  float yaw = 0.0f, pitch = 0.0f;
+  const bool turned = rex::input::ConsumeGyroDelta(&yaw, &pitch);
+  const int mode = REXCVAR_GET(gyro_aim);
+  if (mode != g_gyro_mode) {
+    g_gyro_mode = mode;
+    REXLOG_INFO("gyro aim: {}", mode == 0 ? "off" : mode == 1 ? "always" : "while aiming (left trigger)");
+  }
+  if (mode != 0 && !g_gyro_told && rex::input::GyroAvailable()) {
+    g_gyro_told = true;
+    REXLOG_INFO("gyro aim: a controller with a gyro is connected");
+  }
+  const bool aiming = mode == 1 || (mode == 2 && rex::input::GyroLeftTrigger() >= kAimTrigger);
+  if (!turned || stale || !aiming) return;
+  const double k = REXCVAR_GET(gyro_sensitivity) * kDegToRad;
+  g_gyro_dx = yaw * k;  // the pad turning left turns the view left: a larger rotation angle
+  g_gyro_dy = (REXCVAR_GET(gyro_invert) ? pitch : -pitch) * k;  // tilting the top up looks up: a smaller tilt
+  if (g_gyro_logged < 3) {
+    if (g_gyro_log_since.time_since_epoch().count() == 0) g_gyro_log_since = now;
+    g_gyro_sum_x += yaw, g_gyro_sum_y += pitch;
+    if (now - g_gyro_log_since >= std::chrono::seconds(1)) {
+      ++g_gyro_logged;
+      REXLOG_INFO("gyro aim: turned {:.1f} degrees left, {:.1f} up in the last second", g_gyro_sum_x, g_gyro_sum_y);
+      g_gyro_sum_x = g_gyro_sum_y = 0.0;
+      g_gyro_log_since = now;
+    }
+  }
+}
 
 void EnsureDirect() {
   if (g_direct_on) return;
@@ -221,14 +283,15 @@ REX_HOOK_RAW(sub_829C7F70) {
 // The camera controller's update (r4 = the controller): the mouse's turn goes into its angles first.
 REX_HOOK_RAW(sub_82227CA8) {
   const uint32_t cam = ctx.r4.u32;
-  if (!cam || !Active()) {
+  const bool mouse = Active();
+  if (!cam || (!mouse && !GyroOn())) {
     __imp__sub_82227CA8(ctx, base);
     return;
   }
-  double a0 = 0.0, t0 = 0.0, dyaw = 0.0, dtilt = 0.0;
+  double a0 = 0.0, t0 = 0.0, dyaw = 0.0, dtilt = 0.0, gyaw = 0.0, gtilt = 0.0;
   {
     std::lock_guard lock(g_mutex);
-    EnsureDirect();
+    if (mouse) EnsureDirect();
     const auto now = Clock::now();
     const bool stale = Seconds(g_last_turn, now) > 0.1;
     g_last_turn = now;
@@ -240,8 +303,9 @@ REX_HOOK_RAW(sub_82227CA8) {
         SetUseStick(false, "the cameras changed");
         g_pushed = g_moved = 0.0;
       }
+      TakeGyro(stale, now);
       float dx = 0.0f, dy = 0.0f;
-      if (!g_curving) rex::input::mnk::ConsumeMouseDelta(&dx, &dy);
+      if (mouse && !g_curving) rex::input::mnk::ConsumeMouseDelta(&dx, &dy);
       if (stale) dx = dy = 0.0f;
       g_stick_dx += dx;  // for the stick, when the direct turn doesn't take
       g_stick_dy += dy;
@@ -260,19 +324,22 @@ REX_HOOK_RAW(sub_82227CA8) {
     g_sig += h * 0x9E3779B97F4A7C15ull;  // order doesn't matter
     a0 = LoadF32(cam + 0x3C);
     t0 = LoadF32(cam + 0x40);
-    if (!g_use_stick && LoadF32(cam + 0x2C) != 0.0f) dyaw = g_frame_dx;
-    if (!g_use_stick && LoadF32(cam + 0x30) != 0.0f) dtilt = g_frame_dy;
-    if (dyaw != 0.0) StoreF32(cam + 0x3C, float(a0 + dyaw));
-    if (dtilt != 0.0) StoreF32(cam + 0x40, float(t0 + dtilt));
+    if (mouse && !g_use_stick && LoadF32(cam + 0x2C) != 0.0f) dyaw = g_frame_dx;
+    if (mouse && !g_use_stick && LoadF32(cam + 0x30) != 0.0f) dtilt = g_frame_dy;
+    // The gyro's turn, by the same rules (yaw where the controller turns, tilt where it tilts).
+    if (LoadF32(cam + 0x2C) != 0.0f) gyaw = g_gyro_dx;
+    if (LoadF32(cam + 0x30) != 0.0f) gtilt = g_gyro_dy;
+    if (dyaw + gyaw != 0.0) StoreF32(cam + 0x3C, float(a0 + dyaw + gyaw));
+    if (dtilt + gtilt != 0.0) StoreF32(cam + 0x40, float(t0 + dtilt + gtilt));
   }
 
   __imp__sub_82227CA8(ctx, base);
 
-  if (dyaw == 0.0 && dtilt == 0.0) return;
+  if (dyaw == 0.0 && dtilt == 0.0) return;  // only the mouse's turn is measured
   std::lock_guard lock(g_mutex);
   // How much of the push the update kept (a turn by the stick, which is ours when the stick is in use, adds to it;
   // the clamps at the controller's limits take from it).
-  const double moved_yaw = LoadF32(cam + 0x3C) - a0, moved_tilt = LoadF32(cam + 0x40) - t0;
+  const double moved_yaw = LoadF32(cam + 0x3C) - a0 - gyaw, moved_tilt = LoadF32(cam + 0x40) - t0 - gtilt;
   const double pushed = dyaw * dyaw + dtilt * dtilt;
   const double moved = std::clamp((moved_yaw * dyaw + moved_tilt * dtilt) / pushed, -1.0, 2.0) * pushed;
   constexpr double kFade = 0.97;  // per pushed update: about half a second of movement

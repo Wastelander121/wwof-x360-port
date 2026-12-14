@@ -345,6 +345,12 @@ DEFAULTS = {
     "language": "English",
     "deadzone": 0,
     "vibration": True,
+    # Gyro aiming (user, 14 Dec, from the 007 port; src/mouse_look.cpp, SDK patch 0043): on, only while aiming (left
+    # trigger), speed in % (100: the view turns as far as the controller), invert up/down. PlayStation pads only.
+    "gyro_enabled": False,
+    "gyro_ads": False,
+    "gyro_sensitivity": 100,
+    "gyro_invert": False,
     "input_device": "Auto",
     # Keyboard and mouse: mouse look speed in % (mnk_sensitivity 1.0 = 100: mouse_look_scale 0.03 degrees a count).
     "mouse_sensitivity": 100,
@@ -440,7 +446,7 @@ def load_settings():
     s["render_scale"] = matching_scale(s["resolution"], s.get("render_scale") or SCALES[0])
     s["screen_ratio"] = RATIOS[1] if is_ultrawide(s["resolution"]) else RATIOS[0]  # follows the saved output
     for key, lo, hi in (("brightness", 50, 200), ("deadzone", 0, 40), ("mouse_sensitivity", 10, 300),
-                        ("curve_sensitivity", 25, 300),
+                        ("curve_sensitivity", 25, 300), ("gyro_sensitivity", 50, 300),
                         ("monitor", 0, 16)):
         try:
             s[key] = min(hi, max(lo, int(s[key])))
@@ -823,6 +829,15 @@ def game_cvars(s, screen=None) -> dict:
     c["mnk_sensitivity"] = int(s.get("mouse_sensitivity", 100)) / 100 if kbm else 1.0
     c["mouse_invert"] = bool(s.get("mouse_invert")) and kbm
     c["mouse_curve_range"] = round(400.0 * 100 / max(25, int(s.get("curve_sensitivity", 100)))) if kbm else 400
+    # Gyro aiming: with Auto or a PlayStation controller (Xbox pads have no gyro); the SDK's pad_gyro turns the
+    # sensor on. 1 always, 2 while aiming (the left trigger).
+    gyro = 0
+    if s.get("gyro_enabled") and device in ("Auto", "PlayStation controller"):
+        gyro = 2 if s.get("gyro_ads") else 1
+    c["pad_gyro"] = gyro != 0
+    c["gyro_aim"] = gyro
+    c["gyro_sensitivity"] = int(s.get("gyro_sensitivity", 100)) / 100
+    c["gyro_invert"] = bool(s.get("gyro_invert", False))
     return c
 
 
@@ -956,10 +971,15 @@ LAUNCHER_CVARS = {
     "background_mute": ("background_mute",),
     "deadzone": ("left_stick_deadzone_percentage", "right_stick_deadzone_percentage"),
     "vibration": ("vibration",),
-    "input_device": ("pad_prompts", "mnk_mode", "mnk_mouse", "mnk_sensitivity", "mouse_invert", "mouse_curve_range"),
+    "input_device": ("pad_prompts", "mnk_mode", "mnk_mouse", "mnk_sensitivity", "mouse_invert", "mouse_curve_range",
+                     "pad_gyro", "gyro_aim"),
     "mouse_sensitivity": ("mnk_sensitivity",),
     "mouse_invert": ("mouse_invert",),
     "curve_sensitivity": ("mouse_curve_range",),
+    "gyro_enabled": ("pad_gyro", "gyro_aim"),
+    "gyro_ads": ("gyro_aim",),
+    "gyro_sensitivity": ("gyro_sensitivity",),
+    "gyro_invert": ("gyro_invert",),
 }
 # Launcher settings touched since the last Play (module level: kept when the window is drawn again in another
 # language), and whether "Use the launcher's settings" asked for all of them to be written at the next Play.
@@ -2051,6 +2071,28 @@ class SettingsView(tk.Frame):
                      "On top of the game's own; raise it if the camera or Wesley drifts on his own. 0: the game's "
                      "alone.")
         self._toggle(pad, "vibration", "Controller vibration")
+        # Gyro aiming (user, 14 Dec, from the 007 port): its own block, so it can go with an Xbox controller picked
+        # (Xbox pads have no gyro) and say "PS only" under Auto (_input_device_changed).
+        gyro = self._group(pad)
+        self.gyro_block = gyro.frame
+        self.gyro_heading = self._section(gyro, "Gyro aiming")
+        self._toggle(gyro, "gyro_enabled", "Gyro aiming",
+                     "Aim by turning the controller: a DualShock 4 or DualSense (Xbox controllers have no gyro). If "
+                     "Steam is running, turn Steam Input off for the game, or Steam keeps the gyro.")
+        # The other gyro settings show only while Gyro aiming is on.
+        more = self._group(gyro)
+        self._toggle(more, "gyro_ads", "Only while aiming", "The gyro turns the view only while L2 is held.")
+        self._slider(more, "gyro_sensitivity", "Gyro sensitivity (%)", 50, 300, 10,
+                     "100 turns the view as far as the controller turns.")
+        self._toggle(more, "gyro_invert", "Invert gyro up/down")
+
+        def gyro_shown(*_):
+            if self.vars["gyro_enabled"].get():
+                more.frame.grid()
+            else:
+                more.frame.grid_remove()
+        self.vars["gyro_enabled"].trace_add("write", gyro_shown)
+        gyro_shown()
         kbm = self._group(page)
         self.kbm_settings = kbm.frame
         self._section(kbm, "Keyboard and mouse")
@@ -2142,6 +2184,8 @@ class SettingsView(tk.Frame):
         item = {"frame": frame, "section": True, "text": f"{tr(text)} {text}".lower(), "visible": []}
         group.page.items.append(item)
         group.page.section = item
+        # The gyro heading's text changes with the input device (_input_device_changed).
+        label.set_text = lambda t: label.configure(text=t.upper())
         return label
 
     def _remark(self, group, text, colour=None):
@@ -2309,12 +2353,19 @@ class SettingsView(tk.Frame):
         return holder
 
     def _input_device_changed(self):
-        if self.vars["input_device"].get() == "Keyboard and mouse":
+        device = self.vars["input_device"].get()
+        if device == "Keyboard and mouse":
             self.pad_settings.grid_remove()
             self.kbm_settings.grid()
         else:
             self.kbm_settings.grid_remove()
             self.pad_settings.grid()
+        # Gyro aiming: PlayStation pads only (007's): hidden for Xbox, labelled "PS only" under Auto.
+        if device == "Xbox controller":
+            self.gyro_block.grid_remove()
+        else:
+            self.gyro_block.grid()
+            self.gyro_heading.set_text(tr("Gyro aiming (PS only)") if device == "Auto" else tr("Gyro aiming"))
 
     def _display_changed(self):
         """Keep the output and render resolutions consistent with the screen ratio and each other (Bourne's)."""

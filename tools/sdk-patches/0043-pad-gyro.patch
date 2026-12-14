@@ -1,0 +1,164 @@
+From: thegh0sts
+Subject: Gyro of controllers that have one, for gyro aiming
+
+--pad_gyro turns on the gyro sensor of controllers that report one (SDL3: DualShock 4, DualSense, Switch Pro).
+Its readings are integrated straight from the event watch (hundreds a second, so they skip the queue the other
+events wait in until the game polls) into degrees turned, which the game takes with
+rex::input::ConsumeGyroDelta (yaw: turning left positive; pitch: tilting up positive). GyroAvailable says a pad
+with a gyro is on; GyroLeftTrigger gives the last left trigger (0-1) for "gyro while aiming". From the 007 port's
+0048 (14 Dec); Wanted adds it to the camera's angles (src/mouse_look.cpp).
+
+diff --git a/include/rex/input/pad_style.h b/include/rex/input/pad_style.h
+index dd4510f..5df11e7 100644
+--- a/include/rex/input/pad_style.h
++++ b/include/rex/input/pad_style.h
+@@ -17,4 +17,17 @@ void SetConnectedPadStyle(PadStyle style);
+ // rule that picks the active device), for keyboard prompts.
+ bool KeyboardMouseActive();
+ 
++// Gyro aiming (SDL backend, --pad_gyro): controllers with a gyro (DualShock 4, DualSense, Switch Pro...) have it on,
++// and their turning is added up here for the game to take.
++// ConsumeGyroDelta: degrees turned since the last call (yaw: positive turns left; pitch: positive tilts the top of
++// the pad up); true if any. GyroAvailable: a connected controller reports a gyro.
++bool ConsumeGyroDelta(float* yaw_degrees, float* pitch_degrees);
++bool GyroAvailable();
++// The left trigger of the controller that last moved it, 0-1 (for gyro "while aiming").
++float GyroLeftTrigger();
++// For the input drivers.
++void AddGyroDelta(double yaw_degrees, double pitch_degrees);
++void SetGyroAvailable(bool available);
++void SetGyroLeftTrigger(float value);
++
+ }  // namespace rex::input
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index a536d91..0c47702 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -9,6 +9,7 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <mutex>
+ #include <algorithm>
+ #include <atomic>
+ #include <cmath>
+@@ -509,8 +510,29 @@ X_RESULT InputSystem::GetKeystroke(uint32_t user_index, uint32_t flags,
+ 
+ namespace {
+ std::atomic<int> g_pad_style{0};
++std::mutex g_gyro_mutex;
++double g_gyro_yaw = 0.0, g_gyro_pitch = 0.0;
++std::atomic<bool> g_gyro_available{false};
++std::atomic<float> g_gyro_left_trigger{0.0f};
+ }  // namespace
+ 
++bool ConsumeGyroDelta(float* yaw_degrees, float* pitch_degrees) {
++  std::lock_guard lock(g_gyro_mutex);
++  *yaw_degrees = float(g_gyro_yaw);
++  *pitch_degrees = float(g_gyro_pitch);
++  g_gyro_yaw = g_gyro_pitch = 0.0;
++  return *yaw_degrees != 0.0f || *pitch_degrees != 0.0f;
++}
++bool GyroAvailable() { return g_gyro_available.load(std::memory_order_relaxed); }
++float GyroLeftTrigger() { return g_gyro_left_trigger.load(std::memory_order_relaxed); }
++void AddGyroDelta(double yaw_degrees, double pitch_degrees) {
++  std::lock_guard lock(g_gyro_mutex);
++  g_gyro_yaw += yaw_degrees;
++  g_gyro_pitch += pitch_degrees;
++}
++void SetGyroAvailable(bool available) { g_gyro_available.store(available, std::memory_order_relaxed); }
++void SetGyroLeftTrigger(float value) { g_gyro_left_trigger.store(value, std::memory_order_relaxed); }
++
+ bool KeyboardMouseActive() { return g_keyboard_mouse_active.load(std::memory_order_relaxed); }
+ 
+ PadStyle ConnectedPadStyle() { return static_cast<PadStyle>(g_pad_style.load(std::memory_order_relaxed)); }
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index dea1729..97e0f69 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -13,7 +13,10 @@
+ #include <array>
+ #include <cctype>
+ #include <filesystem>
++#include <mutex>
+ #include <string_view>
++#include <utility>
++#include <vector>
+ 
+ #include <rex/assert.h>
+ #include <rex/chrono/clock.h>
+@@ -24,6 +27,10 @@
+ #include <rex/logging.h>
+ #include <rex/ui/virtual_key.h>
+ 
++REXCVAR_DEFINE_BOOL(pad_gyro, false, "Input",
++                    "Turn on the gyro of controllers that have one (DualShock 4, DualSense, Switch Pro) for gyro "
++                    "aiming: the game reads it with rex::input::ConsumeGyroDelta");
++
+ REXCVAR_DEFINE_STRING(hid_mappings_file, "gamecontrollerdb.txt", "Input",
+                       "Path to SDL gamecontroller mappings file");
+ 
+@@ -31,6 +38,31 @@ namespace rex::input::sdl {
+ 
+ namespace {
+ 
++// Gyro readings, added up straight from the event watch (they come hundreds of times a second, so they skip the
++// queue the other events wait in until the game polls): the last sensor time per controller, to integrate.
++std::mutex gyro_time_mutex;
++std::vector<std::pair<SDL_JoystickID, uint64_t>> gyro_last_ns;
++
++void OnGyro(const SDL_GamepadSensorEvent& e) {
++  if (e.sensor != SDL_SENSOR_GYRO) return;
++  double dt = 0.0;
++  {
++    std::lock_guard lock(gyro_time_mutex);
++    auto it = std::find_if(gyro_last_ns.begin(), gyro_last_ns.end(), [&](const auto& p) { return p.first == e.which; });
++    if (it == gyro_last_ns.end()) {
++      gyro_last_ns.emplace_back(e.which, e.sensor_timestamp);
++      return;
++    }
++    if (e.sensor_timestamp > it->second) dt = double(e.sensor_timestamp - it->second) * 1e-9;
++    it->second = e.sensor_timestamp;
++  }
++  // A gap (the pad paused, a lost packet burst) isn't turned into a jump.
++  if (dt <= 0.0 || dt > 0.05) return;
++  // SDL: radians per second, counter-clockwise positive; x across the pad (pitch), y up through it (yaw).
++  constexpr double kDeg = 57.29577951308232;
++  AddGyroDelta(double(e.data[1]) * dt * kDeg, double(e.data[0]) * dt * kDeg);
++}
++
+ // SDL clamps to SDL_MAX_RUMBLE_DURATION_MS, which is not a public constant.
+ constexpr uint32_t kRumbleDurationMs = 0xFFFF;
+ 
+@@ -525,6 +557,11 @@ void SDLInputDriver::HandleEvent(const SDL_Event& event) {
+     sdl_events_unflushed_ = 0;
+   }
+ 
++  if (event.type == SDL_EVENT_GAMEPAD_SENSOR_UPDATE) {
++    OnGyro(event.gsensor);
++    return;
++  }
++
+   // Buffer only - no controllers_mutex_ acquisition here.
+   // This breaks the lock ordering inversion between controllers_mutex_ and
+   // SDL's internal joystick lock that caused deadlocks.
+@@ -638,6 +675,11 @@ void SDLInputDriver::OnControllerDeviceAddedLocked(const SDL_Event& event) {
+   state.id = AllocateDeviceId();
+   state.state_changed = true;  // XInput starts with packet_number = 1
+   UpdateXCapabilities(state);
++  if (SDL_GamepadHasSensor(controller, SDL_SENSOR_GYRO)) {
++    const bool on = REXCVAR_GET(pad_gyro) && SDL_SetGamepadSensorEnabled(controller, SDL_SENSOR_GYRO, true);
++    REXLOG_INFO("SDL Controller: has a gyro ({})", on ? "on, for gyro aiming" : "off");
++    if (on) SetGyroAvailable(true);
++  }
+   controllers_.push_back(state);
+ 
+   const int ordinal = static_cast<int>(controllers_.size()) - 1;
+@@ -701,6 +743,7 @@ void SDLInputDriver::OnControllerDeviceAxisMotionLocked(const SDL_Event& event)
+       break;
+     case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
+       pad.left_trigger = static_cast<uint8_t>(event.gaxis.value >> 7);
++      SetGyroLeftTrigger(float(event.gaxis.value) / 32767.0f);
+       break;
+     case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
+       pad.right_trigger = static_cast<uint8_t>(event.gaxis.value >> 7);
