@@ -14,7 +14,8 @@
 // any of them forced on, any_blocker (achievements held back) and has_cheated (the HUD's mark) return true too, as the
 // game's own activation would do.
 // The five methods share the same code (their constants differ, not their instructions), so each is told apart by
-// the "cheatNN" string in the constants just after its code. Lua 5.1 big-endian; instructions aren't 4-byte aligned
+// the "cheatNN" string in the constants just after its code. Matched with the constant indices masked out (first
+// build, 14 Dec 20:57: the copy the game loads isn't the levels' LinearFile copy word for word: "0 forced on"). Lua 5.1 big-endian; instructions aren't 4-byte aligned
 // in the file, so it's scanned byte by byte. Super Weapons takes effect at a level's start (its start weapons).
 
 #include "generated/default/wwof_pch.h"
@@ -75,11 +76,20 @@ const Switch kSwitches[] = {
     {"cheat08", "One Shot One Kill", [] { return REXCVAR_GET(cheat_one_shot_one_kill); }},
 };
 
+// Lua 5.1 instruction fields: op bits 0-5, A 6-13, C 14-22, B 23-31 (Bx 14-31).
+constexpr uint32_t kOpA = 0x00003fff;          // op and A
+constexpr uint32_t kOpAB = kOpA | 0xff800000;  // op, A and B (C is the constant index)
+constexpr uint32_t kOpAC = kOpA | 0x007fc000;  // op, A and C (B is the constant index)
+constexpr uint32_t kAll = 0xffffffff;
+constexpr uint32_t kQueryMask[] = {kOpAB, kOpA, kAll, kOpAB, kAll};
+constexpr uint32_t kHasCheatedMask[] = {kOpAB, kAll};
+constexpr uint32_t kAnyBlockerMask[] = {kOpAB, kOpAC, kAll, kAll, kAll, kAll};
+
 template <size_t N>
-bool Matches(const uint8_t* data, uint32_t n, uint32_t i, const uint32_t (&words)[N]) {
+bool Matches(const uint8_t* data, uint32_t n, uint32_t i, const uint32_t (&words)[N], const uint32_t (&masks)[N]) {
   if (i + N * 4 > n) return false;
   for (size_t w = 0; w < N; ++w)
-    if (ReadBE(data + i + w * 4) != words[w]) return false;
+    if ((ReadBE(data + i + w * 4) & masks[w]) != (words[w] & masks[w])) return false;
   return true;
 }
 
@@ -108,9 +118,10 @@ void Patch(uint32_t zio) {
   if (!n || !p || n > 1u << 20) return;
   uint8_t* data = Mem()->TranslateVirtual<uint8_t*>(p);
   if (!Contains(data, n, "unlimited_adrenaline") || !Contains(data, n, "any_blocker")) return;  // CheatsManager
-  int forced = 0, blockers = 0;
+  int forced = 0, blockers = 0, queries = 0;
   for (uint32_t i = 0; i + 8 <= n; ++i) {
-    if (Matches(data, n, i, kQuery)) {
+    if (Matches(data, n, i, kQuery, kQueryMask)) {
+      ++queries;
       for (const Switch& s : kSwitches) {
         if (!s.on() || !Near(data, n, i + sizeof(kQuery), s.id)) continue;
         WriteBE(data + i, kLoadTrue);
@@ -119,17 +130,18 @@ void Patch(uint32_t zio) {
         ++forced;
         break;
       }
-    } else if (Matches(data, n, i, kAnyBlocker)) {
+    } else if (Matches(data, n, i, kAnyBlocker, kAnyBlockerMask)) {
       WriteBE(data + i, kLoadTrue);
       WriteBE(data + i + 4, kReturnOne);
       ++blockers;
-    } else if (Matches(data, n, i, kHasCheated) && Near(data, n, i + sizeof(kHasCheated), "_cheated")) {
+    } else if (Matches(data, n, i, kHasCheated, kHasCheatedMask) &&
+               Near(data, n, i + sizeof(kHasCheated), "_cheated")) {
       WriteBE(data + i, kLoadTrue);
       ++blockers;
     }
   }
-  REXLOG_INFO("cheats: {} enhancement(s) forced on; achievements {}", forced,
-              blockers == 2 ? "disabled while they are" : "check not found (still enabled)");
+  REXLOG_INFO("cheats: {} enhancement(s) forced on ({} cheat queries in the script, {} bytes); achievements {}", forced,
+              queries, n, blockers == 2 ? "disabled while they are" : "check not found (still enabled)");
 }
 
 }  // namespace wwof::cheats
