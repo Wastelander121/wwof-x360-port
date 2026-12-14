@@ -125,17 +125,17 @@ if "%TBC_NATIVE%"=="1" (
   set "EXTRA=-DREXGLUE_USE_VULKAN=OFF -DREXGLUE_BUILD_XENOS=ON -DREXGLUE_EXTRA_GPU_PLUGINS="
 )
 pushd "%SDK%"
-rem A build folder configured in another place (the work folder was moved) keeps that place in its cache, and CMake
-rem refuses it: configure it from scratch then.
-set "FRESH="
+rem A build folder configured in another place (the work folder was moved) keeps that place in its caches, its
+rem downloads' sub-builds too (_deps\*-subbuild, which --fresh doesn't clear), and CMake refuses them: the build
+rem folder is deleted then and made again (a full SDK build).
 set "SDK_FWD=%SDK:\=/%"
 if exist out\build\win-amd64\CMakeCache.txt (
   findstr /i /l /c:"CMAKE_CACHEFILE_DIR:INTERNAL=!SDK_FWD!/out/build/win-amd64" out\build\win-amd64\CMakeCache.txt >nul || (
-    echo The SDK build folder was set up in another place: configuring it from scratch.
-    set "FRESH=--fresh"
+    echo The SDK build folder was set up in another place: deleting it to build it again from scratch.
+    rmdir /s /q out\build\win-amd64
   )
 )
-cmake !FRESH! --preset win-amd64 -DREXGLUE_ENABLE_FIDELITYFX=ON "-DPYTHON_EXECUTABLE=!PYEXE:\=/!" "-DPython3_EXECUTABLE=!PYEXE:\=/!" !EXTRA! || (popd & exit /b 1)
+cmake --preset win-amd64 -DREXGLUE_ENABLE_FIDELITYFX=ON "-DPYTHON_EXECUTABLE=!PYEXE:\=/!" "-DPython3_EXECUTABLE=!PYEXE:\=/!" !EXTRA! || (popd & exit /b 1)
 rem A fresh install folder: files from earlier builds (the Release copies, the Xenos plugin) would
 rem otherwise stay in it and be packed into the installer's SDK bundle.
 if exist out\install\win-amd64 rmdir /s /q out\install\win-amd64
