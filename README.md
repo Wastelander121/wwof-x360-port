@@ -10,7 +10,7 @@ native Vulkan renderer.
 **No game files are included.** You need your own copy of the Xbox 360 disc. Everything here is our own code, patches,
 tools and art.
 
-**Status: early (0.1.3).** It boots and plays the menus, the Bink videos and the tutorial with the
+**Status: early (0.1.4).** It boots and plays the menus, the Bink videos and the tutorial with the
 native renderer, with no recompiler errors. The deferred lighting now matches footage of the original. The whole
 campaign hasn't been played through yet, so expect problems further in. [docs/HANDOFF.md](docs/HANDOFF.md) has the
 detailed state of the work.

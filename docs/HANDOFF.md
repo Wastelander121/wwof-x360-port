@@ -8,7 +8,7 @@ and build_sdk.bat configures its build folder from scratch when the cache names 
 **This file is how work resumes after a context reset:** update it (here and the project copy `wwof/HANDOFF.md`)
 whenever something is found, decided or changed, not only at the end of a session, and keep "Resume here" current.
 
-## Resume here (updated 2026-12-12)
+## Resume here (updated 2026-12-14)
 
 ### Black main menu: FIXED by SDK `0041-invalidate-physical-commit.patch` (user 07:34: 0 black of 10, no STALE pages)
 
@@ -32,6 +32,15 @@ commit can be processed after the resolve and the fresh resolve image is dropped
 Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native `0309-commit-not-exact-write.patch`
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
+
+### Release 0.1.4 (14 Dec 20:32, user: "release as 0.1.4")
+
+VERSION, GAME_VERSION and CMake WWOF_RELEASE 0.1.4 (installs rebuild), SDK bundle wwof10 (OWN_PATCHES wf45: SDK
+patches 0043 pad gyro, 0044 presence contexts). Notes docs/releases/0.1.4.md. Gyro confirmed; Discord, 16:10, the
+death menu (QUIT, background), aiming zoom, curve sensitivity and the new launcher layout not yet seen by the user.
+Tag push is the user's (the cloud can't push tags): `git tag v0.1.4 origin/main`, `git push origin v0.1.4`. The
+workflow builds the wwof10 bundle itself if it isn't on the "sdk" release (an hour or more), or the user uploads his:
+`gh release upload sdk installer\payload\sdk\rexglue-sdk-0.10.1-wwof10-win-amd64.zip`.
 
 ### Discord activity, 16:10, control maps (14 Dec, user picked from "what other features"; written, not built)
 
