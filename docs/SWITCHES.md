@@ -30,6 +30,7 @@ starts the game). **L** = the launcher already sets it.
 | `cheat_unlimited_ammo` | `false` | L | Gameplay Enhancement Unlimited Ammo always on (achievements are disabled while on) |
 | `cheat_unlimited_adrenaline` | `false` | L | Gameplay Enhancement Unlimited Adrenaline always on (achievements are disabled while on) |
 | `cheat_one_shot_one_kill` | `false` | L | Gameplay Enhancement One Shot One Kill always on (achievements are disabled while on) |
+| `cheat_unlock_all` | `false` | L | Every Gameplay Enhancement unlocked in the game's menus (characters, game modes, Cinematic Mode, the pause menu's), as if every code were entered; not saved to the profile |
 | `discord_presence` | `true` | L | Show the act you're playing on your Discord profile while Discord is running |
 | `discord_app_id` | `"1581953394128592898"` |  | The Discord application the activity is shown as (its Application ID); empty: no activity |
 | `pad_prompts` | `"auto"` | L | Button prompts: auto (PlayStation buttons with a PlayStation pad, keys with keyboard and mouse), xbox,  playstation, keyboard |

@@ -1,5 +1,5 @@
 // wwof - Gameplay Enhancements as launcher switches (user, 14 Dec): --cheat_health_improvement, --cheat_super_weapons,
-// --cheat_unlimited_ammo, --cheat_unlimited_adrenaline, --cheat_one_shot_one_kill (all off by default).
+// --cheat_unlimited_ammo, --cheat_unlimited_adrenaline, --cheat_one_shot_one_kill, --cheat_unlock_all (all off).
 //
 // The game's "Gameplay Enhancements" (cheats, entered as 8-digit binary codes on the Secret Codes screen) are kept by
 // the Lua class CheatsManager (compiled\x360\data\lib\managers\CheatsManager.luc; it's in quick.bundle and every
@@ -9,14 +9,18 @@
 //   weapons), unlimited_ammo (cheat04: PlayerWeapon, PlayerInQM), unlimited_adrenaline (cheat05: PlayerAdrenaline),
 //   one_shot_one_kill (cheat08: BaseBulletWeapon).
 // With a switch on, that method's first two instructions become `return true` once the script is loaded (after
-// luaU_undump, skip_intro.cpp's hook; in the loaded function tree, src/lua_proto.h: the script arrives in 8 KB blocks), so the enhancement is on in every level whether or not its code was entered or it's on in
-// the pause menu. These five are the ones the game says disable achievements (block_achievements="true"), so with
-// any of them forced on, any_blocker (achievements held back) and has_cheated (the HUD's mark) return true too, as the
-// game's own activation would do.
-// The five methods share the same code (their constants differ, not their instructions), so each is told apart by
-// the "cheatNN" string in the constants just after its code. Matched with the constant indices masked out (first
-// build, 14 Dec 20:57: the copy the game loads isn't the levels' LinearFile copy word for word: "0 forced on"). Lua 5.1 big-endian; instructions aren't 4-byte aligned
-// in the file, so it's scanned byte by byte. Super Weapons takes effect at a level's start (its start weapons).
+// luaU_undump, skip_intro.cpp's hook, in the loaded function tree: src/lua_proto.h; the script arrives in 8 KB blocks,
+// so it can't be changed in the read buffer). The enhancement is then on in every level, whether or not its code was
+// entered or it's on in the pause menu. These five are the ones the game says disable achievements
+// (block_achievements="true"), so with any of them forced on, any_blocker (achievements held back) and has_cheated
+// (the HUD's mark) return true too, as the game's own activation would do. The five methods share the same code
+// (SELF, LOADK, CALL, SELF, TAILCALL), so each is told apart by the string its LOADK loads ("cheatNN"). Works (user,
+// 14 Dec 21:09). Super Weapons takes effect at a level's start (its start weapons).
+//
+// --cheat_unlock_all (user, 14 Dec 21:16): every enhancement unlocked, as if every code were entered and every reward
+// earned (characters and the special suit, Headshot / Close Combat / Time Attack, Cinematic Mode, the five above in
+// the pause menu): a cheat's is_unlocked (`return self._unlocked`) returns true. Not saved to the profile (the game's
+// own unlock_all would save it); the game's menus then offer them, with the game's own achievement rules.
 
 #include "generated/default/wwof_pch.h"
 
@@ -39,6 +43,9 @@ REXCVAR_DEFINE_BOOL(cheat_unlimited_adrenaline, false, "Cheats",
                     "Gameplay Enhancement Unlimited Adrenaline always on (achievements are disabled while on)");
 REXCVAR_DEFINE_BOOL(cheat_one_shot_one_kill, false, "Cheats",
                     "Gameplay Enhancement One Shot One Kill always on (achievements are disabled while on)");
+REXCVAR_DEFINE_BOOL(cheat_unlock_all, false, "Cheats",
+                    "Every Gameplay Enhancement unlocked in the game's menus (characters, game modes, Cinematic Mode, "
+                    "the pause menu's), as if every code were entered; not saved to the profile");
 
 namespace wwof::cheats {
 
@@ -82,10 +89,10 @@ bool IsAnyBlocker(const Proto& p) {
          p.constant(lua::C(p.instruction(0)) & 0xff) == "_blockers";
 }
 
-// has_cheated: `return self._cheated` (GETTABLE '_cheated'; RETURN).
-bool IsHasCheated(const Proto& p) {
+// `return self.<field>` (GETTABLE '<field>'; RETURN): has_cheated ('_cheated'), a cheat's is_unlocked ('_unlocked').
+bool IsGetter(const Proto& p, const char* field) {
   return p.sizecode() >= 2 && lua::Op(p.instruction(0)) == kGETTABLE && lua::Op(p.instruction(1)) == kRETURN &&
-         p.constant(lua::C(p.instruction(0)) & 0xff) == "_cheated";
+         p.constant(lua::C(p.instruction(0)) & 0xff) == field;
 }
 
 }  // namespace
@@ -93,9 +100,10 @@ bool IsHasCheated(const Proto& p) {
 void PatchLoaded(uint32_t main_proto) {
   bool any = false;
   for (const Switch& s : kSwitches) any |= s.on();
-  if (!any || !Proto{main_proto}.valid()) return;
+  const bool unlock_all = REXCVAR_GET(cheat_unlock_all);
+  if ((!any && !unlock_all) || !Proto{main_proto}.valid()) return;
   if (Proto{main_proto}.source().find("CheatsManager") == std::string::npos) return;
-  int forced = 0, blockers = 0, queries = 0;
+  int forced = 0, blockers = 0, queries = 0, unlocked = 0;
   lua::ForEach(main_proto, [&](const Proto& p) {
     if (const std::string id = QueryId(p); !id.empty()) {
       ++queries;
@@ -106,15 +114,21 @@ void PatchLoaded(uint32_t main_proto) {
         REXLOG_INFO("cheats: {} on ({})", s.name, s.id);
         ++forced;
       }
-    } else if (IsAnyBlocker(p)) {
+    } else if (any && IsAnyBlocker(p)) {
       p.set_instruction(0, kLoadTrue);
       p.set_instruction(1, kReturnOne);
       ++blockers;
-    } else if (IsHasCheated(p)) {
+    } else if (any && IsGetter(p, "_cheated")) {
       p.set_instruction(0, kLoadTrue);
       ++blockers;
+    } else if (unlock_all && IsGetter(p, "_unlocked")) {
+      p.set_instruction(0, kLoadTrue);
+      ++unlocked;
     }
   });
+  if (unlock_all)
+    REXLOG_INFO("cheats: every enhancement unlocked{}", unlocked ? "" : " - but the unlock check wasn't found");
+  if (!any) return;
   REXLOG_INFO("cheats: {} enhancement(s) forced on ({} cheat queries found); achievements {}", forced, queries,
               blockers >= 2 ? "disabled while they are" : "check not found (still enabled)");
 }

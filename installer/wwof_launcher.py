@@ -403,6 +403,7 @@ DEFAULTS = {
     "cheat_unlimited_ammo": False,
     "cheat_unlimited_adrenaline": False,
     "cheat_one_shot_one_kill": False,
+    "cheat_unlock_all": False,  # every enhancement unlocked in the game's menus (14 Dec 21:16)
     "skip_intro": "off",  # src/skip_intro.cpp: the four logo videos at start-up (11 Dec)
     "fov": "1.0",         # src/fov.cpp: field of view multiplier, a FOV_SCALES value
     "aim_zoom": "1.0",    # src/fov.cpp: aiming zoom kept, an AIM_ZOOMS value
@@ -866,7 +867,7 @@ def game_cvars(s, screen=None) -> dict:
     c["vsync_interval"] = -1  # by hand only: an older launcher's value would otherwise outrank frame_rate
     c["vsync"] = s.get("vsync") == "on"
     c["discord_presence"] = bool(s.get("discord_presence", True))
-    for key in CHEATS:
+    for key in list(CHEATS) + ["cheat_unlock_all"]:
         c[key] = bool(s.get(key, False))
     counter = s.get("fps_counter", "Off")
     c["show_fps"] = counter != "Off"
@@ -1033,6 +1034,7 @@ LAUNCHER_CVARS = {
     "cheat_unlimited_ammo": ("cheat_unlimited_ammo",),
     "cheat_unlimited_adrenaline": ("cheat_unlimited_adrenaline",),
     "cheat_one_shot_one_kill": ("cheat_one_shot_one_kill",),
+    "cheat_unlock_all": ("cheat_unlock_all",),
     "fov": ("fov_scale",),
     "aim_zoom": ("aim_zoom",),
     "full_res_lighting": ("full_res_lighting",),
@@ -2196,11 +2198,14 @@ class SettingsView(tk.Frame):
 
         # Cheats (user, 14 Dec): the game's Gameplay Enhancements always on, without their codes (src/cheats.cpp).
         page = self._settings_page("Cheats")
-        self._remark(page, "The game's Gameplay Enhancements (its cheat codes), always on without entering a code. "
-                           "While any of these is on, achievements can't be earned, as in the game. Its other "
-                           "enhancements (characters, game modes, Cinematic Mode) are chosen in the game's own menus "
-                           "once their codes are entered.")
-        self._section(page, "Gameplay Enhancements")
+        self._remark(page, "The game's Gameplay Enhancements (its cheat codes), without entering a code. While any "
+                           "of the five below is on, achievements can't be earned, as in the game.")
+        self._section(page, "Unlocks")
+        self._toggle(page, "cheat_unlock_all", "Unlock all enhancements",
+                     "As if every code were entered and every enhancement earned: the characters and the special "
+                     "suit, Headshot, Close Combat and Time Attack (Start New Game), Cinematic Mode (Options) and the "
+                     "pause menu's Gameplay Enhancements. Not saved to your profile: off again, they're locked again.")
+        self._section(page, "Always on")
         for key, (name, desc) in CHEATS.items():
             self._toggle(page, key, name, desc)
 
