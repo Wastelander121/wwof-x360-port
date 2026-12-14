@@ -25,6 +25,11 @@ starts the game). **L** = the launcher already sets it.
 | `gyro_aim` | `0` | L | Gyro aiming with a controller that has a gyro: 0 off, 1 always, 2 while aiming (left trigger held). Needs --pad_gyro |
 | `gyro_sensitivity` | `1.0` | L | Gyro aiming speed: 1 turns the view as far as the controller turns |
 | `gyro_invert` | `false` | L | Gyro aiming: tilting the controller up looks down |
+| `cheat_health_improvement` | `false` | L | Gameplay Enhancement Health Improvement always on (achievements are disabled while on) |
+| `cheat_super_weapons` | `false` | L | Gameplay Enhancement Super Weapons always on (achievements are disabled while on) |
+| `cheat_unlimited_ammo` | `false` | L | Gameplay Enhancement Unlimited Ammo always on (achievements are disabled while on) |
+| `cheat_unlimited_adrenaline` | `false` | L | Gameplay Enhancement Unlimited Adrenaline always on (achievements are disabled while on) |
+| `cheat_one_shot_one_kill` | `false` | L | Gameplay Enhancement One Shot One Kill always on (achievements are disabled while on) |
 | `discord_presence` | `true` | L | Show the act you're playing on your Discord profile while Discord is running |
 | `discord_app_id` | `"1581953394128592898"` |  | The Discord application the activity is shown as (its Application ID); empty: no activity |
 | `pad_prompts` | `"auto"` | L | Button prompts: auto (PlayStation buttons with a PlayStation pad, keys with keyboard and mouse), xbox,  playstation, keyboard |

@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "cheats.h"
 #include "script_dump.h"
 
 #include <rex/cvar.h>
@@ -124,5 +125,6 @@ REX_HOOK_RAW(sub_826AC888) {
   wwof::script_dump::Dump(ctx.r4.u32, ctx.r6.u32, true);  // before our patches: the game's own bytes
   if (REXCVAR_GET(skip_intro)) PatchChunk(ctx.r4.u32);
   if (!REXCVAR_GET(motion_blur)) PatchMotionBlur(ctx.r4.u32);
+  wwof::cheats::Patch(ctx.r4.u32);  // Gameplay Enhancements forced on (src/cheats.cpp)
   __imp__sub_826AC888(ctx, base);
 }

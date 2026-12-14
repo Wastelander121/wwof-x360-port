@@ -59,6 +59,18 @@ managers.save:save_profile_delayed(): the unlocks live in the profile), set_acti
 is_unlocked, play_with_* / life_x3 / super_weapons / unlimited_ammo / unlimited_adrenaline / one_shot_one_kill /
 headshot / close_combat / time_attack; a cheat's set_active calls the manager's function named by its id and
 add_blocker / remove_blocker (achievements), and keeps Global.cheats[id].active.
+**Built (user picked 2, per-enhancement switches; 20:52; written, not built): src/cheats.cpp**, from the luaU_undump
+hook: with --cheat_health_improvement / _super_weapons / _unlimited_ammo / _unlimited_adrenaline / _one_shot_one_kill,
+the matching CheatsManager query method (life_x3 cheat02, super_weapons cheat03, unlimited_ammo cheat04,
+unlimited_adrenaline cheat05, one_shot_one_kill cheat08; all `return self:get_cheat(K1):is_active()`, the same 5 words
+0x0040004b 0x000040c1 0x0180805c 0x00c0804b 0x0100005d, told apart by the "cheatNN" constant within 96 bytes after)
+starts LOADBOOL 1 1 0 (0x00800042), RETURN 1 2 0 (0x0100005e); with any on, any_blocker (achievements) and has_cheated
+(GETTABLE '_cheated') return true too. Checked on the real CheatsManager.luc (patched copy disassembles as intended;
+only those functions change). Callers: PlayerDamage (life_x3), ScriptElements (super_weapons: the level's start
+weapons), PlayerWeapon / PlayerInQM (unlimited_ammo), PlayerAdrenaline, BaseBulletWeapon (one_shot_one_kill).
+Cinematic Mode is an Options profile setting (cinematic_mode, OptionsManager), not done. Launcher Settings > Cheats
+(CHEATS: five switches, off; remark about achievements), 5 languages. Logs "cheats: <name> on (cheatNN)", "cheats: N
+enhancement(s) forced on; achievements disabled while they are". In the 0.1.4 notes.
 The dump diagnostic (still in) isn't needed for this. **Step 1 (written, not built): src/script_dump.cpp, --dump_scripts=cheat** saves each Lua chunk containing the text
 (luaU_undump and luaY_parser hooks) to script_dump\ beside wwof.exe, logs "script dump: NAME ... saved to PATH".
 Next: read CheatManager (how a code unlocks, where the unlocks are kept: profile / save), then either an "Unlock all

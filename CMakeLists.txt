@@ -34,6 +34,7 @@ set(WWOF_SOURCES
     src/audio_options.cpp
     src/discord_presence.cpp
     src/script_dump.cpp
+    src/cheats.cpp
 )
 
 if(WIN32)

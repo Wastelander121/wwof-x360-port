@@ -330,6 +330,18 @@ KBM_MAP = [
     ("T", "Objectives"),
     ("Esc", "Pause"),
 ]
+# Gameplay Enhancements the launcher can force on (src/cheats.cpp): the five the game applies in play, which are also the
+# ones that disable achievements. The game's names; its other enhancements (characters, game modes, Cinematic Mode) are
+# chosen in its own menus once unlocked.
+CHEATS = {
+    "cheat_health_improvement": ("Health Improvement", "Wesley can take a lot more damage before he dies."),
+    "cheat_super_weapons": ("Super Weapons", "Every level starts with upgraded weapons. From the next level or "
+                                             "checkpoint load."),
+    "cheat_unlimited_ammo": ("Unlimited Ammo", "Firing never runs out of ammo."),
+    "cheat_unlimited_adrenaline": ("Unlimited Adrenaline", "Adrenaline never runs out: curve bullets and use "
+                                                           "bullet time as much as you like."),
+    "cheat_one_shot_one_kill": ("One Shot One Kill", "Any shot that hits an enemy kills them."),
+}
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
@@ -385,6 +397,12 @@ DEFAULTS = {
     "hide_achievements": "off",
     # The act and game mode on the player's Discord profile (user, 14 Dec; src/discord_presence.cpp).
     "discord_presence": True,
+    # Gameplay Enhancements (the game's cheat codes) always on (user, 14 Dec; src/cheats.cpp). Off by default.
+    "cheat_health_improvement": False,
+    "cheat_super_weapons": False,
+    "cheat_unlimited_ammo": False,
+    "cheat_unlimited_adrenaline": False,
+    "cheat_one_shot_one_kill": False,
     "skip_intro": "off",  # src/skip_intro.cpp: the four logo videos at start-up (11 Dec)
     "fov": "1.0",         # src/fov.cpp: field of view multiplier, a FOV_SCALES value
     "aim_zoom": "1.0",    # src/fov.cpp: aiming zoom kept, an AIM_ZOOMS value
@@ -848,6 +866,8 @@ def game_cvars(s, screen=None) -> dict:
     c["vsync_interval"] = -1  # by hand only: an older launcher's value would otherwise outrank frame_rate
     c["vsync"] = s.get("vsync") == "on"
     c["discord_presence"] = bool(s.get("discord_presence", True))
+    for key in CHEATS:
+        c[key] = bool(s.get(key, False))
     counter = s.get("fps_counter", "Off")
     c["show_fps"] = counter != "Off"
     c["show_fps_detail"] = counter.startswith("Detailed")
@@ -1008,6 +1028,11 @@ LAUNCHER_CVARS = {
     "hide_achievements": ("achievement_popups",),
     "skip_intro": ("skip_intro",),
     "discord_presence": ("discord_presence",),
+    "cheat_health_improvement": ("cheat_health_improvement",),
+    "cheat_super_weapons": ("cheat_super_weapons",),
+    "cheat_unlimited_ammo": ("cheat_unlimited_ammo",),
+    "cheat_unlimited_adrenaline": ("cheat_unlimited_adrenaline",),
+    "cheat_one_shot_one_kill": ("cheat_one_shot_one_kill",),
     "fov": ("fov_scale",),
     "aim_zoom": ("aim_zoom",),
     "full_res_lighting": ("full_res_lighting",),
@@ -1187,7 +1212,7 @@ def wrapping(label, width=660):
 # underlined sub-tabs, a search box and one column of rows: a setting's name with its description always shown, its
 # control on the right (segmented buttons, drop-downs, sliders). Settings are saved as they change. The colours are
 # still the key art's: gold on warm near-black (wwof_installer).
-SETTINGS_TABS = ("Game setup", "Display", "Graphics", "Audio", "Controls", "Control maps")
+SETTINGS_TABS = ("Game setup", "Display", "Graphics", "Audio", "Controls", "Control maps", "Cheats")
 NAV = ("Play", "Settings", "Saves", "Achievements", "Credits")
 HEADING_FONT = (HEAD_FONT, 24)
 SECTION_FONT = (HEAD_FONT, 10)
@@ -2168,6 +2193,16 @@ class SettingsView(tk.Frame):
         self._pad_table(maps.place(tk.Frame(maps.frame, bg=PANEL), pady=(10, 4)))
         self._section(maps, "Keyboard and mouse map")
         self._control_map(maps.place(tk.Frame(maps.frame, bg=PANEL), pady=(10, 4)), KBM_MAP)
+
+        # Cheats (user, 14 Dec): the game's Gameplay Enhancements always on, without their codes (src/cheats.cpp).
+        page = self._settings_page("Cheats")
+        self._remark(page, "The game's Gameplay Enhancements (its cheat codes), always on without entering a code. "
+                           "While any of these is on, achievements can't be earned, as in the game. Its other "
+                           "enhancements (characters, game modes, Cinematic Mode) are chosen in the game's own menus "
+                           "once their codes are entered.")
+        self._section(page, "Gameplay Enhancements")
+        for key, (name, desc) in CHEATS.items():
+            self._toggle(page, key, name, desc)
 
     def _build_saves(self):
         """Saves (007's): the summary with the four buttons, then the saves as a striped table."""
