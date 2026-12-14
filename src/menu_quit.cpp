@@ -29,6 +29,8 @@
 
 #include "generated/default/wwof_pch.h"
 
+#include "script_dump.h"
+
 #include <cstdint>
 #include <algorithm>
 #include <cstring>
@@ -362,6 +364,7 @@ void RequestQuit() {
 
 // luaY_parser(lua_State* r3, ZIO* r4, Mbuffer* r5, const char* name r6): compiles a text chunk.
 REX_HOOK_RAW(sub_826B3FD0) {
+  wwof::script_dump::Dump(ctx.r4.u32, ctx.r6.u32, false);
   if (REXCVAR_GET(menu_quit)) PatchScript(ctx.r4.u32);
   __imp__sub_826B3FD0(ctx, base);
 }

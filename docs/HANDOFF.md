@@ -33,6 +33,25 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Cheat codes as switches (14 Dec 20:37, user: "turn the cheat codes into toggle switches?"; investigating)
+
+The game's "Gameplay Enhancements" (strings che_cheat01..22 in local/<lang>/strings/mnm_mainmenu.xml): 02 Health
+Improvement, 03 Super Weapons, 04 Unlimited Ammo, 05 Unlimited Adrenaline, 08 One Shot One Kill (pause menu
+cheats_menu_pause, type "cheats_pause"), 09 Headshot mode, 10 Close Combat Mode, 20 Time Attack (game modes: Start New
+Game > select_game_mode, time_attack_menu), 11 Cinematic Mode (Options, property cinematic_mode), 06/12-19/21/22 play
+as Cross, Wesley, SWAT Leader, Russian, Brummel, Original Spider, Immortal, Airplane Bodyguard, Nightmare, Janice,
+SWAT; 07 special suit; 01 "Use 01000100 in DVD". Entered on mnm_secret_codes (node cheats_menu, type "cheats": eight
+0/1 digits). managers.cheats (is_unlocked 'cheatNN', new_cheat, any_*_cheat_unlocked, cheat_11_unlocked, time_attack)
+is Lua in quick.bundle (not in the boot data or the xex). Using enhancements disables achievements (the game's warning
+mnm_warning_cheat_mode_question). Codes (user, from guides; some guides disagree): 01101111 Unlimited Ammo, 01101101
+Unlimited Adrenaline, 01001100 Health Improvement, 01001111 Super Weapons, 01110010 One Shot One Kill, 01100001
+Special Suit, 01110100 Cinematic Mode, 01100101 Close Combat, 01100111 Headshot, 01010111 Airplane Bodyguard, 01010100
+Cross, 01000100 Janice, 01000011 Wesley.
+**Step 1 (written, not built): src/script_dump.cpp, --dump_scripts=cheat** saves each Lua chunk containing the text
+(luaU_undump and luaY_parser hooks) to script_dump\ beside wwof.exe, logs "script dump: NAME ... saved to PATH".
+Next: read CheatManager (how a code unlocks, where the unlocks are kept: profile / save), then either an "Unlock all
+codes" launcher switch (the game's own menus toggle them) or per-enhancement launcher switches.
+
 ### Release 0.1.4 (14 Dec 20:32, user: "release as 0.1.4")
 
 VERSION, GAME_VERSION and CMake WWOF_RELEASE 0.1.4 (installs rebuild), SDK bundle wwof10 (OWN_PATCHES wf45: SDK

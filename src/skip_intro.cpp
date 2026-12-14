@@ -22,6 +22,8 @@
 #include <cstdint>
 #include <cstring>
 
+#include "script_dump.h"
+
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
@@ -119,6 +121,7 @@ void PatchMotionBlur(uint32_t zio) {
 
 // luaU_undump(lua_State* r3, ZIO* r4, Mbuffer* r5, const char* name r6): loads a compiled chunk.
 REX_HOOK_RAW(sub_826AC888) {
+  wwof::script_dump::Dump(ctx.r4.u32, ctx.r6.u32, true);  // before our patches: the game's own bytes
   if (REXCVAR_GET(skip_intro)) PatchChunk(ctx.r4.u32);
   if (!REXCVAR_GET(motion_blur)) PatchMotionBlur(ctx.r4.u32);
   __imp__sub_826AC888(ctx, base);
