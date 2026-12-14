@@ -2909,3 +2909,31 @@ TEXT.update({
     'Game setup': ('Spiel-Setup', 'Installation du jeu', 'Configurar juego', 'Configura gioco'),
     'Version {version} is out: "Download and update" on the Game setup tab.': ('Version {version} ist da: „Herunterladen und aktualisieren“ im Tab Spiel-Setup.', "La version {version} est sortie : « Télécharger et mettre à jour » dans l'onglet Installation du jeu.", 'Ya está la versión {version}: «Descargar y actualizar» en la pestaña Configurar juego.', 'È uscita la versione {version}: «Scarica e aggiorna» nella scheda Configura gioco.'),
 })
+
+# The sidebar layout (14 Dec, 007's): mostly 007's and Bourne's translations.
+TEXT.update({
+    '60 is the original. 90, 120 and ∞ (uncapped) are new.': ('60 ist das Original. 90, 120 und ∞ (unbegrenzt) sind neu.', "60 est l'original. 90, 120 et ∞ (illimité) sont nouveaux.", '60 es el original. 90, 120 y ∞ (sin límite) son nuevos.', "60 è l'originale. 90, 120 e ∞ (illimitato) sono nuovi."),
+    'All settings': ('Alle Einstellungen', 'Tous les paramètres', 'Todos los ajustes', 'Tutte le impostazioni'),
+    'Auto matches the buttons on screen to your controller.': ('Auto passt die Tasten auf dem Bildschirm an deinen Controller an.', 'Auto adapte les boutons affichés à votre manette.', 'Auto ajusta los botones en pantalla a tu mando.', 'Auto adatta i tasti a schermo al tuo controller.'),
+    'Borderless is quick to Alt+Tab out of. Fullscreen switches your screen to the output resolution.': ('Randlos lässt sich schnell per Alt+Tab verlassen. Vollbild stellt deinen Bildschirm auf die Ausgabeauflösung um.', 'Sans bordure se quitte vite avec Alt+Tab. Plein écran passe votre écran à la résolution de sortie.', 'Sin bordes permite salir rápido con Alt+Tab. Pantalla completa cambia tu pantalla a la resolución de salida.', 'Senza bordi si lascia in fretta con Alt+Tab. Schermo intero porta lo schermo alla risoluzione di uscita.'),
+    "Couldn't save the settings: {error}": ('Die Einstellungen konnten nicht gespeichert werden: {error}', "Impossible d'enregistrer les paramètres : {error}", 'No se pudieron guardar los ajustes: {error}', 'Impossibile salvare le impostazioni: {error}'),
+    'Find a setting…': ('Einstellung suchen…', 'Chercher un paramètre…', 'Buscar un ajuste…', 'Cerca un’impostazione…'),
+    'Game build {version}': ('Spiel-Build {version}', 'Version du jeu {version}', 'Compilación del juego {version}', 'Build del gioco {version}'),
+    'Game folder': ('Spielordner', 'Dossier du jeu', 'Carpeta del juego', 'Cartella del gioco'),
+    'Keys': ('Tasten', 'Touches', 'Teclas', 'Tasti'),
+    'Last save': ('Letzter Spielstand', 'Dernière sauvegarde', 'Última partida guardada', 'Ultimo salvataggio'),
+    'No Vulkan graphics card found': ('Keine Vulkan-Grafikkarte gefunden', 'Aucune carte graphique Vulkan trouvée', 'No se encontró ninguna tarjeta gráfica Vulkan', 'Nessuna scheda grafica Vulkan trovata'),
+    'No settings match “{query}”.': ('Keine Einstellung passt zu „{query}“.', 'Aucun paramètre ne correspond à « {query} ».', 'Ningún ajuste coincide con «{query}».', 'Nessuna impostazione corrisponde a «{query}».'),
+    'PC PORT': ('PC-PORTIERUNG', 'PORTAGE PC', 'PORT PARA PC', 'PORT PER PC'),
+    'Put the {tab} settings back to their defaults?': ('Die Einstellungen unter {tab} auf die Standardwerte zurücksetzen?', 'Remettre les paramètres de l’onglet {tab} à leurs valeurs par défaut ?', '¿Restablecer los ajustes de {tab} a sus valores predeterminados?', 'Ripristinare i valori predefiniti delle impostazioni di {tab}?'),
+    'Quick settings': ('Schnelleinstellungen', 'Réglages rapides', 'Ajustes rápidos', 'Impostazioni rapide'),
+    'Ready to play': ('Bereit zum Spielen', 'Prêt à jouer', 'Listo para jugar', 'Pronto per giocare'),
+    'Reinstall needed': ('Neuinstallation nötig', 'Réinstallation nécessaire', 'Hace falta reinstalar', 'Reinstallazione necessaria'),
+    'Reset tab': ('Tab zurücksetzen', 'Réinitialiser l’onglet', 'Restablecer pestaña', 'Ripristina scheda'),
+    'Saved': ('Gespeichert', 'Enregistré', 'Guardado', 'Salvato'),
+    'Saved as you change them. The game uses them the next time it starts.': ('Werden beim Ändern gespeichert. Das Spiel verwendet sie beim nächsten Start.', 'Enregistrés dès que vous les modifiez. Le jeu les utilise à son prochain lancement.', 'Se guardan al cambiarlos. El juego los usa la próxima vez que se inicie.', 'Vengono salvate mentre le cambi. Il gioco le usa al prossimo avvio.'),
+    'Saving…': ('Wird gespeichert…', 'Enregistrement…', 'Guardando…', 'Salvataggio…'),
+    'Settings': ('Einstellungen', 'Paramètres', 'Ajustes', 'Impostazioni'),
+    'The size of the picture on your screen.': ('Die Größe des Bildes auf deinem Bildschirm.', "La taille de l'image sur votre écran.", 'El tamaño de la imagen en tu pantalla.', "La dimensione dell'immagine sullo schermo."),
+    "What the renderer draws the game's 720p at.": ('Die Auflösung, in der der Renderer die 720p des Spiels zeichnet.', 'La résolution à laquelle le moteur de rendu dessine le 720p du jeu.', 'La resolución a la que el renderizador dibuja los 720p del juego.', 'La risoluzione a cui il renderer disegna i 720p del gioco.'),
+})

@@ -33,6 +33,26 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Launcher: 007's sidebar layout, WWOF's colours (14 Dec, user: "copy the new launcher design from qos while keeping the existing colour theme")
+
+Ported from 007's a7d6514 / a42825e (13-14 Dec; Bourne did the same in 49209ac): installer/wwof_launcher.py's UI
+section rewritten. Sidebar (WANTED in gold, WEAPONS OF FATE, PC PORT badge; Play, Settings, Saves, Achievements,
+Credits; version box with Check for updates / the update notice), the page on the PANEL card, footer (status dot +
+"Ready to play" / "Reinstall needed" / update available, last save, gold Play pill). Play page: Last save card, update
+card, Quick settings (Display mode, Output and Render resolution, Frame rate, Input device; they share the Settings
+variables) and a line with the game's graphics card + VRAM (game_gpu, _GPU_DETAILS from vulkan_gpus), Game folder,
+build. Settings: heading, sub-tabs Game setup / Display / Graphics / Audio / Controls (underlined, search counts),
+search box, Saved mark, Reset tab; one column of rows with descriptions always shown; Segmented (<= 5 choices, <= 32
+chars) else Dropdown; on/off = Disabled | Enabled segments; sliders. Autosave 0.5 s after a change (no Save settings /
+Quit / Defaults; closing saves a pending change). Output / render resolution follow the screen ratio through
+set_labels (_set_combo_values, Bourne's). Launcher language and Close launcher moved to Game setup > Launcher; the
+default keys are a Keys section under Keyboard and mouse. Colours: wwof_installer's (BG, PANEL, ACCENT gold...) plus
+EDGE_HOVER, TRACK_OFF, ODD_ROW, READY in the launcher. Window 1000x780 for the settings, 980x730 for the installer
+(its art is 980 wide; Launcher._size). The poster header / ground bar remain only in the installer. 25 new strings
+(TEXT.update at the end of launcher_text.py, from 007 / Bourne + 2 new). Tested against a stand-in Tk (/tmp/stk, not in
+the repo): every page and tab in en/de/fr/es/it, search, ratio switch, input device groups, update, reset, autosave;
+not yet seen on screen.
+
 ### Launcher: "Game setup" tab, Skip intro moved (12 Dec, user)
 - First tab renamed "Game files" -> "Game setup" (translations added; a saved "tab": "Game files" is harmless).
 - Skip intro videos moved from Display > Start-up to Game setup > Game, under Shader cache (007's place); Display ends
