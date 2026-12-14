@@ -33,6 +33,30 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Discord activity, 16:10, control maps (14 Dec, user picked from "what other features"; written, not built)
+
+- **Discord**: src/discord_presence.cpp/.h (Bourne's, from 007's), src/discord_strings.h made by
+  tools/make_discord_strings.py from the decrypted default.xex image (the intl disc: en/de/fr/es/it). Wanted's XLAST:
+  presence modes (X_CONTEXT_PRESENCE 0x8001) 0 Idle, 1 Main menu, 2 Paused, 3 Single player, 4 "Single player act"
+  ({c2} {c1}); context 1 CURRENT_ACT (0-8 Acts 1-9, 9-11 Tutorials A-C), context 2 CURRENT_MODE (Normal, Tutorial,
+  Time Attack, Close Combat, Headshot). Shown: details = the act, state = the mode (paused: "Game is paused."); else
+  the mode's text ("Navigating the main menu."). SDK patch **0044-presence-contexts.patch** (Bourne's 0026, context
+  regenerated for WWOF's xgi_app.h which has the netplay include): presence::Contexts. **OWN_PATCHES wf45** (bundle
+  still wwof10, unreleased). Started from WwofApp::OnPostSetup. --discord_app_id is **empty** until the user makes the
+  Discord application "Wanted: Weapons of Fate" with a Rich Presence art asset "logo" (made 14 Dec from
+  tools/art/wanted_recomp.png, sent to the user, not in the repo); then put the ID in as the cvar's default. Launcher
+  Game setup > Game "Discord activity" (discord_presence, on). Not yet confirmed that the game calls XUserSetContext
+  (log "discord: <act> / <mode>").
+- **16:10** (Bourne's): SIXTEEN_TEN 1280x800 Steam Deck / 1920x1200 / 2560x1600 (experimental), RATIOS 16:9 | 16:10 |
+  21:9, RATIO_RESOLUTIONS, ratio_of, is_ultrawide covers both; --aspect_ratio 1.6 -> a 1152 x 720 picture
+  (ultrawide.cpp clamps 960..3200), fov.cpp's k = 0.9 narrows the view keeping its height, lighting width 1040. Render
+  resolutions 720p / 800p (or 1200p, 1600p: the screen's) / 1080p / 1440p. Untested in game (menus, HUD, videos).
+- **Control maps** tab (007's): PAD_MAP (Xbox / PlayStation / action, from src/kbm_binds.cpp's StrategyWiki layout:
+  A cover, B melee, X reload, Y acrobatic move / human shield, RB curve, LB switch weapon, Back objectives) and
+  KBM_MAP (kbm_binds.cpp's keys). The old KBM_KEYS remark (Space "jumps", E "takes cover", Q/F "picks up") disagreed
+  with kbm_binds.cpp and is gone from the page; check the maps in game. "Control maps" translated as its own word (007's
+  translation was the same as "Controls").
+
 ### Gyro aiming from 007 (14 Dec, user: "add gyro aiming from qos"; written, not built)
 
 SDK patch **0043-pad-gyro.patch** = 007's 0048 (applies cleanly on WWOF's tree after 0042): --pad_gyro turns on

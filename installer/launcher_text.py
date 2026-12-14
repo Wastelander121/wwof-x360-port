@@ -2949,3 +2949,25 @@ TEXT.update({
     'Only while aiming': ('Nur beim Zielen', 'Seulement en visant', 'Solo al apuntar', 'Solo mentre miri'),
     '100 turns the view as far as the controller turns.': ('Bei 100 dreht sich die Sicht so weit wie der Controller.', 'À 100, la vue tourne autant que la manette.', 'Con 100, la vista gira tanto como el mando.', 'A 100 la visuale ruota quanto il controller.'),
 })
+
+# Discord activity, 16:10, control maps (14 Dec).
+TEXT.update({
+    'Acrobatic move / human shield': ('Akrobatische Bewegung / menschlicher Schild', 'Mouvement acrobatique / bouclier humain', 'Movimiento acrobático / escudo humano', 'Mossa acrobatica / scudo umano'),
+    'Arrow keys': ('Pfeiltasten', 'Flèches', 'Teclas de flecha', 'Tasti freccia'),
+    # Not 007's ("Steuerung", "Commandes"...: the same words as the Controls tab in every language).
+    'Control maps': ('Tastenbelegung', 'Schémas des commandes', 'Mapas de controles', 'Mappe dei comandi'),
+    'Cover / evade / confirm': ('Deckung / ausweichen / bestätigen', 'Couverture / esquive / valider', 'Cobertura / esquivar / confirmar', 'Copertura / schivata / conferma'),
+    'Curve a bullet (hold, steer with the mouse, let go)': ('Kugel krümmen (halten, mit der Maus lenken, loslassen)', 'Courber une balle (maintenir, diriger avec la souris, relâcher)', 'Curvar una bala (mantener, dirigir con el ratón, soltar)', 'Curvare un proiettile (tieni premuto, dirigi con il mouse, rilascia)'),
+    'Curve a bullet (hold, steer, let go)': ('Kugel krümmen (halten, lenken, loslassen)', 'Courber une balle (maintenir, diriger, relâcher)', 'Curvar una bala (mantener, dirigir, soltar)', 'Curvare un proiettile (tieni premuto, dirigi, rilascia)'),
+    'D-pad': ('Steuerkreuz', 'Croix directionnelle', 'Cruceta', 'Croce direzionale'),
+    'Discord activity': ('Discord-Aktivität', 'Activité Discord', 'Actividad en Discord', 'Attività su Discord'),
+    'Look and aim': ('Umsehen und zielen', 'Regarder et viser', 'Mirar y apuntar', 'Guardare e mirare'),
+    'Melee / back': ('Nahkampf / zurück', 'Corps à corps / retour', 'Cuerpo a cuerpo / volver', 'Corpo a corpo / indietro'),
+    'Objectives': ('Ziele', 'Objectifs', 'Objetivos', 'Obiettivi'),
+    'Options': ('Options', 'Options', 'Options', 'Options'),
+    'Space / Enter': ('Leertaste / Enter', 'Espace / Entrée', 'Espacio / Intro', 'Spazio / Invio'),
+    'Start': ('Start', 'Start', 'Start', 'Start'),
+    "The prompts show your keys, or a controller's buttons while you use one. Hold the back key (E) on the title menu to quit. Every key is on the Control maps tab.": ('Die Hinweise zeigen deine Tasten oder die Tasten eines Controllers, solange du einen benutzt. Halte im Titelmenü die Zurück-Taste (E), um zu beenden. Alle Tasten stehen im Tab Tastenbelegung.', "Les indications affichent vos touches, ou les boutons d'une manette quand vous en utilisez une. Maintenez la touche retour (E) au menu titre pour quitter. Toutes les touches sont dans l'onglet Schémas des commandes.", 'Los indicadores muestran tus teclas, o los botones de un mando mientras lo usas. Mantén la tecla de volver (E) en el menú principal para salir. Todas las teclas están en la pestaña Mapas de controles.', 'I suggerimenti mostrano i tuoi tasti, o i pulsanti di un controller mentre lo usi. Tieni premuto il tasto indietro (E) nel menu principale per uscire. Tutti i tasti sono nella scheda Mappe dei comandi.'),
+    "While Discord is running, your profile shows the act you're playing and the game mode.": ('Solange Discord läuft, zeigt dein Profil den Akt, den du spielst, und den Spielmodus.', "Quand Discord est lancé, votre profil affiche l'acte en cours et le mode de jeu.", 'Mientras Discord esté abierto, tu perfil muestra el acto que juegas y el modo de juego.', "Mentre Discord è in esecuzione, il tuo profilo mostra l'atto che stai giocando e la modalità di gioco."),
+    "Your screen's shape. 16:10 and 21:9 (ultrawide) are experimental: the game draws a picture of that shape with the view narrowed or widened to match, and the menus and HUD spread to its edges.": ('Die Form deines Bildschirms. 16:10 und 21:9 (Ultrawide) sind experimentell: Das Spiel zeichnet ein Bild in dieser Form mit passend schmalerer oder breiterer Sicht, und Menüs und HUD reichen bis an seine Ränder.', "La forme de votre écran. Le 16:10 et le 21:9 (ultra-large) sont expérimentaux : le jeu dessine une image de cette forme, avec une vue rétrécie ou élargie en conséquence, et les menus et l'interface s'étendent jusqu'à ses bords.", 'La forma de tu pantalla. 16:10 y 21:9 (ultrapanorámica) son experimentales: el juego dibuja una imagen con esa forma, con la vista estrechada o ampliada a juego, y los menús y el HUD llegan a sus bordes.', "La forma del tuo schermo. 16:10 e 21:9 (ultrawide) sono sperimentali: il gioco disegna un'immagine di quella forma con la visuale ristretta o allargata di conseguenza, e menu e HUD arrivano ai suoi bordi."),
+})

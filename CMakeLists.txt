@@ -32,6 +32,7 @@ set(WWOF_SOURCES
     src/fov.cpp
     src/ultrawide.cpp
     src/audio_options.cpp
+    src/discord_presence.cpp
 )
 
 if(WIN32)

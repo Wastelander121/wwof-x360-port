@@ -169,24 +169,36 @@ def gpu_index(name):
 # resolutions offered are that shape too (render_scales).
 ULTRAWIDE = ["2560×1080 ultrawide (experimental)", "3440×1440 ultrawide (experimental)",
              "3840×1600 ultrawide (experimental)"]
+# 16:10 (user, 14 Dec, as Bourne's: laptops and the Steam Deck's 1280x800), experimental: the same --aspect_ratio,
+# narrower than 16:9: a 1152 x 720 picture with the cameras' view narrowed to keep their height (src/fov.cpp).
+SIXTEEN_TEN = ["1280×800 Steam Deck (experimental)", "1920×1200 (experimental)", "2560×1600 (experimental)"]
 RES_FLAG = {"1080p": "1080p", "1440p": "1440p", "4K": "4k"}
 RES_SIZE = {"Original (720p)": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "4K": (3840, 2160),
-            ULTRAWIDE[0]: (2560, 1080), ULTRAWIDE[1]: (3440, 1440), ULTRAWIDE[2]: (3840, 1600)}
-# Screen ratio (Display tab): which of the two lists the output resolution is chosen from.
-RATIOS = ["16:9", "21:9"]
+            ULTRAWIDE[0]: (2560, 1080), ULTRAWIDE[1]: (3440, 1440), ULTRAWIDE[2]: (3840, 1600),
+            SIXTEEN_TEN[0]: (1280, 800), SIXTEEN_TEN[1]: (1920, 1200), SIXTEEN_TEN[2]: (2560, 1600)}
+# Screen ratio (Display tab): which list the output resolution is chosen from. 16:10 between the two (14 Dec).
+RATIOS = ["16:9", "16:10", "21:9"]
+RATIO_RESOLUTIONS = {RATIOS[0]: RESOLUTIONS, RATIOS[1]: SIXTEEN_TEN, RATIOS[2]: ULTRAWIDE}
 
 
 def is_ultrawide(resolution):
-    return resolution in ULTRAWIDE
+    """An output whose picture isn't 16:9 (ultrawide or 16:10): the game draws its shape (--aspect_ratio). The name
+    is from when ultrawide was the only one."""
+    return resolution in ULTRAWIDE or resolution in SIXTEEN_TEN
+
+
+def ratio_of(resolution):
+    """The screen ratio an output resolution belongs to."""
+    return next((r for r, outs in RATIO_RESOLUTIONS.items() if resolution in outs), RATIOS[0])
 
 
 def ratio_resolutions(ratio):
     """The output resolutions offered for a screen ratio."""
-    return list(ULTRAWIDE) if ratio == RATIOS[1] else list(RESOLUTIONS)
+    return list(RATIO_RESOLUTIONS.get(ratio, RESOLUTIONS))
 
 
 def resolution_labels(resolutions):
-    """Short names on the selector: 720p .. 4K for 16:9, the size for an ultrawide one."""
+    """Short names on the selector: 720p .. 4K for 16:9, the size for an ultrawide or 16:10 one."""
     short = {"Original (720p)": "720p", "1080p": "1080p", "1440p": "1440p", "4K": "4K"}
     return [short.get(r) or r.split(" ")[0] for r in resolutions]
 
@@ -224,11 +236,12 @@ def render_scales(resolution):
 
 
 def render_labels(scales):
-    """Short names on the selector: 720p .. 2160p, "UW 1080p" for an ultrawide one."""
+    """Short names on the selector: 720p .. 2160p, "UW 1080p" for an ultrawide one (16:10's by their height)."""
     out = []
     for s in scales:
-        height = s.split("×")[1].split(" ")[0]
-        out.append(("UW " if s not in SCALES else "") + f"{height}p")
+        width, height = s.split(" ")[0].split("×")
+        wide = s not in SCALES and int(width) / int(height) > 2
+        out.append(("UW " if wide else "") + f"{height}p")
     return out
 
 
@@ -284,6 +297,39 @@ INPUT_PROMPTS = {"Auto": "auto", "Keyboard and mouse": "auto", "Xbox controller"
 # The setting before 6 Dec: button_prompts Auto / Xbox / PlayStation (controller only).
 OLD_BUTTON_PROMPTS = {"Auto": "Auto", "Xbox": "Xbox controller", "PlayStation": "PlayStation controller"}
 # Default keys (src/kbm_binds.cpp SetDefaults; keybind_* in wwof.toml change them).
+# The control maps (Settings > Control maps; user, 14 Dec, as 007's): the 360 pad's layout (StrategyWiki "Controls", as
+# src/kbm_binds.cpp has it) with the PlayStation names beside the Xbox ones, and the keys src/kbm_binds.cpp gives the
+# keyboard and mouse (from the PC version's own, compiled/x360/settings/default_controls1.xmb).
+PAD_MAP = [
+    ("Left stick", "Left stick", "Move"),
+    ("Right stick", "Right stick", "Look and aim"),
+    ("RT", "R2", "Fire"),
+    ("LT", "L2", "Aim"),
+    ("RB", "R1", "Curve a bullet (hold, steer, let go)"),
+    ("LB", "L1", "Switch weapon"),
+    ("A", "Cross", "Cover / evade / confirm"),
+    ("B", "Circle", "Melee / back"),
+    ("X", "Square", "Reload"),
+    ("Y", "Triangle", "Acrobatic move / human shield"),
+    ("D-pad", "D-pad", "Menus"),
+    ("Back", "Touch pad", "Objectives"),
+    ("Start", "Options", "Pause"),
+]
+KBM_MAP = [
+    ("W A S D", "Move"),
+    ("Mouse", "Look and aim"),
+    ("Left click", "Fire"),
+    ("Right click", "Aim"),
+    ("Shift", "Curve a bullet (hold, steer with the mouse, let go)"),
+    ("Tab", "Switch weapon"),
+    ("Space / Enter", "Cover / evade / confirm"),
+    ("E / Backspace", "Melee / back"),
+    ("R", "Reload"),
+    ("Q / F", "Acrobatic move / human shield"),
+    ("Arrow keys", "Menus"),
+    ("T", "Objectives"),
+    ("Esc", "Pause"),
+]
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
@@ -337,6 +383,8 @@ DEFAULTS = {
     "vsync": "off",
     "fps_counter": "Off",
     "hide_achievements": "off",
+    # The act and game mode on the player's Discord profile (user, 14 Dec; src/discord_presence.cpp).
+    "discord_presence": True,
     "skip_intro": "off",  # src/skip_intro.cpp: the four logo videos at start-up (11 Dec)
     "fov": "1.0",         # src/fov.cpp: field of view multiplier, a FOV_SCALES value
     "aim_zoom": "1.0",    # src/fov.cpp: aiming zoom kept, an AIM_ZOOMS value
@@ -433,7 +481,7 @@ def load_settings():
             s[key] = "on" if s[key] else "off"
     for old in ("button_prompts", "fullscreen", "fullscreen_mode"):
         s.pop(old, None)
-    for key, values in (("resolution", RESOLUTIONS + ULTRAWIDE), ("aa", AA), ("upscaling", UPSCALING),
+    for key, values in (("resolution", RESOLUTIONS + ULTRAWIDE + SIXTEEN_TEN), ("aa", AA), ("upscaling", UPSCALING),
                         ("texture_filtering", TEXTURE_FILTERING), ("fps", FPS), ("fps_counter", FPS_COUNTER),
                         ("render_threads", RENDER_THREADS),
                         ("audio_buffer", AUDIO_BUFFER), ("speakers", SPEAKERS), ("input_device", INPUT_DEVICES),
@@ -444,7 +492,7 @@ def load_settings():
     if not isinstance(s.get("gpu"), str):
         s["gpu"] = "Auto"
     s["render_scale"] = matching_scale(s["resolution"], s.get("render_scale") or SCALES[0])
-    s["screen_ratio"] = RATIOS[1] if is_ultrawide(s["resolution"]) else RATIOS[0]  # follows the saved output
+    s["screen_ratio"] = ratio_of(s["resolution"])  # follows the saved output
     for key, lo, hi in (("brightness", 50, 200), ("deadzone", 0, 40), ("mouse_sensitivity", 10, 300),
                         ("curve_sensitivity", 25, 300), ("gyro_sensitivity", 50, 300),
                         ("monitor", 0, 16)):
@@ -799,6 +847,7 @@ def game_cvars(s, screen=None) -> dict:
     c["frame_rate"] = FPS_RATE.get(s.get("fps"), 60)
     c["vsync_interval"] = -1  # by hand only: an older launcher's value would otherwise outrank frame_rate
     c["vsync"] = s.get("vsync") == "on"
+    c["discord_presence"] = bool(s.get("discord_presence", True))
     counter = s.get("fps_counter", "Off")
     c["show_fps"] = counter != "Off"
     c["show_fps_detail"] = counter.startswith("Detailed")
@@ -958,6 +1007,7 @@ LAUNCHER_CVARS = {
     "fps_counter": ("show_fps", "show_fps_detail"),
     "hide_achievements": ("achievement_popups",),
     "skip_intro": ("skip_intro",),
+    "discord_presence": ("discord_presence",),
     "fov": ("fov_scale",),
     "aim_zoom": ("aim_zoom",),
     "full_res_lighting": ("full_res_lighting",),
@@ -1137,7 +1187,7 @@ def wrapping(label, width=660):
 # underlined sub-tabs, a search box and one column of rows: a setting's name with its description always shown, its
 # control on the right (segmented buttons, drop-downs, sliders). Settings are saved as they change. The colours are
 # still the key art's: gold on warm near-black (wwof_installer).
-SETTINGS_TABS = ("Game setup", "Display", "Graphics", "Audio", "Controls")
+SETTINGS_TABS = ("Game setup", "Display", "Graphics", "Audio", "Controls", "Control maps")
 NAV = ("Play", "Settings", "Saves", "Achievements", "Credits")
 HEADING_FONT = (HEAD_FONT, 24)
 SECTION_FONT = (HEAD_FONT, 10)
@@ -1922,6 +1972,8 @@ class SettingsView(tk.Frame):
                      desc="Skips the Universal, Warner Bros., Top Cow and GRIN logos when the game starts. The short "
                           "legal screen still shows while the game loads.")
         self._choice(page, "hide_achievements", "Achievement pop-ups", ["on", "off"], ["Disabled", "Enabled"])
+        self._toggle(page, "discord_presence", "Discord activity",
+                     "While Discord is running, your profile shows the act you're playing and the game mode.")
         row = self._row(page, "Shader cache", "The renderer's pipelines, kept so later starts are quicker. Clearing "
                         "makes the next start build them again (a little slower at first).")
         self._buttons_in(row, [(tr("Clear and rebuild"), self.clear_shader_cache)])
@@ -1971,8 +2023,9 @@ class SettingsView(tk.Frame):
                               "them).")
         # Screen ratio, then the output resolutions of that shape (Bourne's, user 11 Dec).
         self._choice(page, "screen_ratio", "Screen ratio", RATIOS,
-                     desc="Your screen's shape. 21:9 (ultrawide) is experimental: the game draws a wider picture "
-                          "with a wider view, and the menus and HUD spread to the edges.")
+                     desc="Your screen's shape. 16:10 and 21:9 (ultrawide) are experimental: the game draws a "
+                          "picture of that shape with the view narrowed or widened to match, and the menus and HUD "
+                          "spread to its edges.")
         self._choice(page, "resolution", "Output resolution", ratio_resolutions(self.s["screen_ratio"]),
                      resolution_labels, desc="The size of the picture on your screen.")
         self._choice(page, "vsync", "V-sync", VSYNC, ["Disabled", "Enabled"],
@@ -2103,12 +2156,18 @@ class SettingsView(tk.Frame):
         self._slider(kbm, "curve_sensitivity", "Curve sensitivity (%)", 25, 300, 5,
                      "How far the mouse bends a curved bullet while you hold Shift: higher bends it with less "
                      "movement. 100 is the default.")
-        self._section(kbm, "Keys")
-        self._remark(kbm, KBM_KEYS, colour=FG)
         self._remark(kbm, "The prompts show your keys, or a controller's buttons while you use one. Hold the back key "
-                          "(E) on the title menu to quit.")
+                          "(E) on the title menu to quit. Every key is on the Control maps tab.")
         self.vars["input_device"].trace_add("write", lambda *_: self._input_device_changed())
         self._input_device_changed()
+
+        # Control maps (user, 14 Dec, as 007's): the controller's, with the Xbox and PlayStation names side by side,
+        # and the keyboard's.
+        maps = self._settings_page("Control maps")
+        self._section(maps, "Controller map")
+        self._pad_table(maps.place(tk.Frame(maps.frame, bg=PANEL), pady=(10, 4)))
+        self._section(maps, "Keyboard and mouse map")
+        self._control_map(maps.place(tk.Frame(maps.frame, bg=PANEL), pady=(10, 4)), KBM_MAP)
 
     def _build_saves(self):
         """Saves (007's): the summary with the four buttons, then the saves as a striped table."""
@@ -2352,6 +2411,31 @@ class SettingsView(tk.Frame):
         draw()
         return holder
 
+    def _control_map(self, frame, rows, columns=2):
+        """A control map: (control, action) pairs in two columns (007's)."""
+        half = (len(rows) + columns - 1) // columns
+        for column in (1, 4)[:columns]:  # the action columns take the spare room
+            frame.columnconfigure(column, weight=1)
+        for i, (control, action) in enumerate(rows):
+            r, c = i % half, (i // half) * 3
+            tk.Label(frame, text=tr(control), font=("Segoe UI", 9, "bold"), fg=FG, bg=PANEL, anchor="w"
+                     ).grid(row=r, column=c, sticky="w", padx=(0, 10), pady=3)
+            tk.Label(frame, text=tr(action), font=("Segoe UI", 9), fg=DIM, bg=PANEL, anchor="w", justify="left",
+                     wraplength=210).grid(row=r, column=c + 1, sticky="w", padx=(0, 28), pady=3)
+
+    def _pad_table(self, frame):
+        """The controller map with both controllers' names side by side (007's): Xbox, PlayStation, what it does."""
+        frame.columnconfigure(2, weight=1)
+        for col, head in enumerate(("XBOX", "PLAYSTATION")):
+            tk.Label(frame, text=head, font=SECTION_FONT, fg=DIM, bg=PANEL, anchor="w").grid(
+                row=0, column=col, sticky="w", padx=(0, 28), pady=(0, 4))
+        for r, (xbox, ps, action) in enumerate(PAD_MAP, start=1):
+            for col, (text, font, colour) in enumerate(((tr(xbox), ("Segoe UI", 9, "bold"), FG),
+                                                        (tr(ps), ("Segoe UI", 9, "bold"), FG),
+                                                        (tr(action), ("Segoe UI", 9), DIM))):
+                tk.Label(frame, text=text, font=font, fg=colour, bg=PANEL, anchor="w").grid(
+                    row=r, column=col, sticky="w", padx=(0, 28), pady=3)
+
     def _input_device_changed(self):
         device = self.vars["input_device"].get()
         if device == "Keyboard and mouse":
@@ -2375,7 +2459,8 @@ class SettingsView(tk.Frame):
         self._set_combo_values("resolution", outputs)
         if self.vars["resolution"].get() not in outputs:
             # The other ratio's output was chosen: its counterpart (1440p <-> 3440x1440), else the ratio's default.
-            self.vars["resolution"].set(ULTRAWIDE[1] if self.vars["screen_ratio"].get() == RATIOS[1] else "1440p")
+            fallback = {RATIOS[1]: SIXTEEN_TEN[1], RATIOS[2]: ULTRAWIDE[1]}
+            self.vars["resolution"].set(fallback.get(self.vars["screen_ratio"].get(), "1440p"))
             return  # the trace comes back here
         resolution = self.vars["resolution"].get()
         self._set_combo_values("render_scale", render_scales(resolution))

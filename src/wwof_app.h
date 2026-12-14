@@ -16,6 +16,7 @@
 
 #include "crash_win.h"
 #include "audio_options.h"
+#include "discord_presence.h"
 
 REXCVAR_DEFINE_BOOL(achievement_popups, true, "UI", "Show the achievement unlocked popup");
 
@@ -66,7 +67,10 @@ class WwofApp : public rex::ReXApp {
     wwof::LogVersion();
   }
 
-  void OnPostSetup() override { wwof::achievements::ExportList(runtime()); }
+  void OnPostSetup() override {
+    wwof::achievements::ExportList(runtime());
+    wwof::discord::Start();  // the act on the player's Discord profile (src/discord_presence.cpp)
+  }
 
   std::unique_ptr<rex::ui::AchievementNotificationDialog> CreateAchievementNotificationDialog()
       override {

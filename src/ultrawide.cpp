@@ -13,6 +13,9 @@
 // Application, so the settings object is at [r28 + 724]; if it is that object with 1280 x 720, its width becomes
 // 720 x --aspect_ratio, rounded to 8 pixels (1680 for 21:9, 1720 for 3440x1440, 1728 for 3840x1600), before the
 // device is made. Anywhere else the check fails and nothing is changed.
+//
+// 16:10 (14 Dec, from the Bourne port; experimental): the same switch narrower than 16:9 (1.6: a 1152 x 720 picture);
+// fov.cpp narrows the cameras' view by the same rule (their height stays), frame_rate.cpp the lighting width (1040).
 
 #include "generated/default/wwof_pch.h"
 
