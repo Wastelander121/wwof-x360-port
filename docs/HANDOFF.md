@@ -47,7 +47,19 @@ mnm_warning_cheat_mode_question). Codes (user, from guides; some guides disagree
 Unlimited Adrenaline, 01001100 Health Improvement, 01001111 Super Weapons, 01110010 One Shot One Kill, 01100001
 Special Suit, 01110100 Cinematic Mode, 01100101 Close Combat, 01100111 Headshot, 01010111 Airplane Bodyguard, 01010100
 Cross, 01000100 Janice, 01000011 Wesley.
-**Step 1 (written, not built): src/script_dump.cpp, --dump_scripts=cheat** saves each Lua chunk containing the text
+**Found without a run (20:50): the level LinearFiles hold the game's scripts.** tools/unpack_linearfile.py unpacks a
+LinearFile pair (des: count, then name length, name, NUL, size, offset; segs: count, 0x10000, (offset, size) zlib
+blocks; little-endian). 09_CHU_D (45 MB, the smallest) has compiled\x360\data\lib\managers\CheatsManager.luc,
+RewardManager.luc, data\settings\cheats.xmb, CoreDOFManager.luc, Hud*.luc. cheats.xmb: cheat01-12, 21, 23 have codes
+(01000100 D dvd, 02 L 01001100 pause, 03 O 01001111 pause, 04 o 01101111 pause, 05 m 01101101 pause, 06 T 01010100 start
+characters, 07 a 01100001 start, 08 r 01110010 pause, 09 g 01100111 gamemode, 10 e 01100101 gamemode, 11 t 01110100
+options, 12 C 01000011 start, 21 F 01000100 start, 23 W 01010111 start characters); 13-20 have none (rewards). pause
+ones block achievements. CheatsManager methods: unlock(id), **unlock_all()** (every cheat:unlock(false), then
+managers.save:save_profile_delayed(): the unlocks live in the profile), set_active(id, on, ?), switch(id, ?),
+is_unlocked, play_with_* / life_x3 / super_weapons / unlimited_ammo / unlimited_adrenaline / one_shot_one_kill /
+headshot / close_combat / time_attack; a cheat's set_active calls the manager's function named by its id and
+add_blocker / remove_blocker (achievements), and keeps Global.cheats[id].active.
+The dump diagnostic (still in) isn't needed for this. **Step 1 (written, not built): src/script_dump.cpp, --dump_scripts=cheat** saves each Lua chunk containing the text
 (luaU_undump and luaY_parser hooks) to script_dump\ beside wwof.exe, logs "script dump: NAME ... saved to PATH".
 Next: read CheatManager (how a code unlocks, where the unlocks are kept: profile / save), then either an "Unlock all
 codes" launcher switch (the game's own menus toggle them) or per-enhancement launcher switches.
