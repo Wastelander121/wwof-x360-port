@@ -77,7 +77,7 @@ confirmed by luaF_newproto at 0x826a4868-0x826a4904), each method found by its o
 is at byte ~8678; only MenuSetup.lua's was changed): moved to the same post-load patch. Cinematic Mode is an Options profile setting (cinematic_mode, OptionsManager), not done. Launcher Settings > Cheats
 (CHEATS: five switches, off; remark about achievements), 5 languages. Logs "cheats: <name> on (cheatNN)", "cheats: N
 enhancement(s) forced on; achievements disabled while they are". In the 0.1.4 notes.
-**Unlock all (user 21:16, "add these too"; written, not built): --cheat_unlock_all** patches the Cheat class's
+**Unlock all (user 21:16, "add these too") - WORKS (user 21:19): --cheat_unlock_all** patches the Cheat class's
 is_unlocked (main/84: GETTABLE '_unlocked'; RETURN) to return true; everything else asks through it (any_*_unlocked
 iterate with is_unlocked, CheatsManager:is_unlocked, cheat_11_unlocked); only save and debug_print read _unlocked
 directly. Not saved to the profile. Launcher Cheats tab: Unlocks > "Unlock all enhancements", then "Always on" with the
