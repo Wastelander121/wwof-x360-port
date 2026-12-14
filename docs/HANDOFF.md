@@ -57,7 +57,7 @@ black, look at what its background samples (draw trace while paused).
   with kbm_binds.cpp and is gone from the page; check the maps in game. "Control maps" translated as its own word (007's
   translation was the same as "Controls").
 
-### Gyro aiming from 007 (14 Dec, user: "add gyro aiming from qos"; written, not built)
+### Gyro aiming from 007 (14 Dec, user: "add gyro aiming from qos") - WORKS (user 20:31, DualSense, wwof_287.log: "has a gyro (on, for gyro aiming)", "turned 47.8 degrees left...")
 
 SDK patch **0043-pad-gyro.patch** = 007's 0048 (applies cleanly on WWOF's tree after 0042): --pad_gyro turns on
 SDL3's gyro sensor on pads that have one, integrated in the event watch into degrees; rex::input::ConsumeGyroDelta /
