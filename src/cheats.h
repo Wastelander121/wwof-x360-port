@@ -5,7 +5,7 @@
 
 namespace wwof::cheats {
 
-// From the luaU_undump hook (skip_intro.cpp): zio = the ZIO (n @0, p @4) of the chunk being loaded.
-void Patch(uint32_t zio);
+// From the luaU_undump hook (skip_intro.cpp), after it returns: main_proto = the loaded script's main function.
+void PatchLoaded(uint32_t main_proto);
 
 }  // namespace wwof::cheats

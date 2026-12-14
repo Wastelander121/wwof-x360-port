@@ -8,8 +8,8 @@
 //   life_x3 (cheat02, Health Improvement: PlayerDamage), super_weapons (cheat03: ScriptElements, the level's start
 //   weapons), unlimited_ammo (cheat04: PlayerWeapon, PlayerInQM), unlimited_adrenaline (cheat05: PlayerAdrenaline),
 //   one_shot_one_kill (cheat08: BaseBulletWeapon).
-// With a switch on, that method's first two instructions become `return true` when the script loads (luaU_undump,
-// skip_intro.cpp's hook), so the enhancement is on in every level whether or not its code was entered or it's on in
+// With a switch on, that method's first two instructions become `return true` once the script is loaded (after
+// luaU_undump, skip_intro.cpp's hook; in the loaded function tree, src/lua_proto.h: the script arrives in 8 KB blocks), so the enhancement is on in every level whether or not its code was entered or it's on in
 // the pause menu. These five are the ones the game says disable achievements (block_achievements="true"), so with
 // any of them forced on, any_blocker (achievements held back) and has_cheated (the HUD's mark) return true too, as the
 // game's own activation would do.
@@ -21,14 +21,13 @@
 #include "generated/default/wwof_pch.h"
 
 #include "cheats.h"
+#include "lua_proto.h"
 
 #include <cstdint>
-#include <cstring>
+#include <string>
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
 
 REXCVAR_DEFINE_BOOL(cheat_health_improvement, false, "Cheats",
                     "Gameplay Enhancement Health Improvement always on (achievements are disabled while on)");
@@ -45,26 +44,15 @@ namespace wwof::cheats {
 
 namespace {
 
-rex::memory::Memory* Mem() { return rex::system::kernel_state()->memory(); }
-uint32_t Load32(uint32_t guest) { return __builtin_bswap32(*Mem()->TranslateVirtual<const uint32_t*>(guest)); }
-
-uint32_t ReadBE(const uint8_t* p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
-void WriteBE(uint8_t* p, uint32_t v) {
-  p[0] = uint8_t(v >> 24), p[1] = uint8_t(v >> 16), p[2] = uint8_t(v >> 8), p[3] = uint8_t(v);
-}
+using wwof::lua::Proto;
 
 constexpr uint32_t kLoadTrue = 0x00800042;   // LOADBOOL 1 1 0
 constexpr uint32_t kReturnOne = 0x0100005e;  // RETURN 1 2 0
-
-// `return self:get_cheat(K1):is_active()`: SELF 1 0 K0; LOADK 3 K1; CALL 1 3 2; SELF 1 1 K2; TAILCALL 1 2 0.
-constexpr uint32_t kQuery[] = {0x0040004b, 0x000040c1, 0x0180805c, 0x00c0804b, 0x0100005d};
-// has_cheated: GETTABLE 1 0 K0 ('_cheated'); RETURN 1 2 0.
-constexpr uint32_t kHasCheated[] = {0x00400046, 0x0100005e};
-// any_blocker: GETTABLE 1 0 K0 ('_blockers'); LT 1 K1 r1; JMP 1; LOADBOOL 1 0 1; LOADBOOL 1 1 0; RETURN 1 2 0.
-constexpr uint32_t kAnyBlocker[] = {0x00400046, 0x80804058, 0x80000016, 0x00004042, 0x00800042, 0x0100005e};
+// Opcodes (Lua 5.1).
+constexpr uint32_t kGETTABLE = 6, kSELF = 11, kLOADK = 1, kCALL = 28, kTAILCALL = 29, kRETURN = 30, kLT = 24;
 
 struct Switch {
-  const char* id;    // the constant after the method's code
+  const char* id;    // the string the method's LOADK loads
   const char* name;  // for the log
   bool (*on)();
 };
@@ -76,72 +64,59 @@ const Switch kSwitches[] = {
     {"cheat08", "One Shot One Kill", [] { return REXCVAR_GET(cheat_one_shot_one_kill); }},
 };
 
-// Lua 5.1 instruction fields: op bits 0-5, A 6-13, C 14-22, B 23-31 (Bx 14-31).
-constexpr uint32_t kOpA = 0x00003fff;          // op and A
-constexpr uint32_t kOpAB = kOpA | 0xff800000;  // op, A and B (C is the constant index)
-constexpr uint32_t kOpAC = kOpA | 0x007fc000;  // op, A and C (B is the constant index)
-constexpr uint32_t kAll = 0xffffffff;
-constexpr uint32_t kQueryMask[] = {kOpAB, kOpA, kAll, kOpAB, kAll};
-constexpr uint32_t kHasCheatedMask[] = {kOpAB, kAll};
-constexpr uint32_t kAnyBlockerMask[] = {kOpAB, kOpAC, kAll, kAll, kAll, kAll};
-
-template <size_t N>
-bool Matches(const uint8_t* data, uint32_t n, uint32_t i, const uint32_t (&words)[N], const uint32_t (&masks)[N]) {
-  if (i + N * 4 > n) return false;
-  for (size_t w = 0; w < N; ++w)
-    if ((ReadBE(data + i + w * 4) & masks[w]) != (words[w] & masks[w])) return false;
-  return true;
+// `return self:get_cheat("cheatNN"):is_active()`: the string, or "" if p isn't such a method.
+std::string QueryId(const Proto& p) {
+  if (p.sizecode() < 5) return {};
+  const uint32_t i0 = p.instruction(0), i1 = p.instruction(1), i2 = p.instruction(2), i3 = p.instruction(3),
+                 i4 = p.instruction(4);
+  if (lua::Op(i0) != kSELF || lua::Op(i1) != kLOADK || lua::Op(i2) != kCALL || lua::Op(i3) != kSELF ||
+      lua::Op(i4) != kTAILCALL)
+    return {};
+  if (p.constant(lua::C(i0) & 0xff) != "get_cheat" || p.constant(lua::C(i3) & 0xff) != "is_active") return {};
+  return p.constant(lua::Bx(i1));
 }
 
-// The string constant (with its NUL) within the bytes just after a method's code (its constants follow it).
-bool Near(const uint8_t* data, uint32_t n, uint32_t from, const char* text) {
-  const size_t len = std::strlen(text) + 1;
-  for (uint32_t i = from; i + len <= n && i < from + 96; ++i)
-    if (std::memcmp(data + i, text, len) == 0) return true;
-  return false;
+// any_blocker: `return self._blockers > 0` (GETTABLE '_blockers'; LT; JMP; LOADBOOL; LOADBOOL; RETURN).
+bool IsAnyBlocker(const Proto& p) {
+  return p.sizecode() >= 6 && lua::Op(p.instruction(0)) == kGETTABLE && lua::Op(p.instruction(1)) == kLT &&
+         p.constant(lua::C(p.instruction(0)) & 0xff) == "_blockers";
 }
 
-bool Contains(const uint8_t* data, uint32_t n, const char* text) {
-  const size_t len = std::strlen(text);
-  for (uint32_t i = 0; i + len <= n; ++i)
-    if (std::memcmp(data + i, text, len) == 0) return true;
-  return false;
+// has_cheated: `return self._cheated` (GETTABLE '_cheated'; RETURN).
+bool IsHasCheated(const Proto& p) {
+  return p.sizecode() >= 2 && lua::Op(p.instruction(0)) == kGETTABLE && lua::Op(p.instruction(1)) == kRETURN &&
+         p.constant(lua::C(p.instruction(0)) & 0xff) == "_cheated";
 }
 
 }  // namespace
 
-void Patch(uint32_t zio) {
+void PatchLoaded(uint32_t main_proto) {
   bool any = false;
   for (const Switch& s : kSwitches) any |= s.on();
-  if (!any) return;
-  const uint32_t n = Load32(zio), p = Load32(zio + 4);
-  if (!n || !p || n > 1u << 20) return;
-  uint8_t* data = Mem()->TranslateVirtual<uint8_t*>(p);
-  if (!Contains(data, n, "unlimited_adrenaline") || !Contains(data, n, "any_blocker")) return;  // CheatsManager
+  if (!any || !Proto{main_proto}.valid()) return;
+  if (Proto{main_proto}.source().find("CheatsManager") == std::string::npos) return;
   int forced = 0, blockers = 0, queries = 0;
-  for (uint32_t i = 0; i + 8 <= n; ++i) {
-    if (Matches(data, n, i, kQuery, kQueryMask)) {
+  lua::ForEach(main_proto, [&](const Proto& p) {
+    if (const std::string id = QueryId(p); !id.empty()) {
       ++queries;
       for (const Switch& s : kSwitches) {
-        if (!s.on() || !Near(data, n, i + sizeof(kQuery), s.id)) continue;
-        WriteBE(data + i, kLoadTrue);
-        WriteBE(data + i + 4, kReturnOne);
+        if (!s.on() || id != s.id) continue;
+        p.set_instruction(0, kLoadTrue);
+        p.set_instruction(1, kReturnOne);
         REXLOG_INFO("cheats: {} on ({})", s.name, s.id);
         ++forced;
-        break;
       }
-    } else if (Matches(data, n, i, kAnyBlocker, kAnyBlockerMask)) {
-      WriteBE(data + i, kLoadTrue);
-      WriteBE(data + i + 4, kReturnOne);
+    } else if (IsAnyBlocker(p)) {
+      p.set_instruction(0, kLoadTrue);
+      p.set_instruction(1, kReturnOne);
       ++blockers;
-    } else if (Matches(data, n, i, kHasCheated, kHasCheatedMask) &&
-               Near(data, n, i + sizeof(kHasCheated), "_cheated")) {
-      WriteBE(data + i, kLoadTrue);
+    } else if (IsHasCheated(p)) {
+      p.set_instruction(0, kLoadTrue);
       ++blockers;
     }
-  }
-  REXLOG_INFO("cheats: {} enhancement(s) forced on ({} cheat queries in the script, {} bytes); achievements {}", forced,
-              queries, n, blockers == 2 ? "disabled while they are" : "check not found (still enabled)");
+  });
+  REXLOG_INFO("cheats: {} enhancement(s) forced on ({} cheat queries found); achievements {}", forced, queries,
+              blockers >= 2 ? "disabled while they are" : "check not found (still enabled)");
 }
 
 }  // namespace wwof::cheats

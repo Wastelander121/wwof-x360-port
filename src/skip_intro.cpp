@@ -21,8 +21,10 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 #include "cheats.h"
+#include "lua_proto.h"
 #include "script_dump.h"
 
 #include <rex/cvar.h>
@@ -96,25 +98,31 @@ struct CallPatch {
   uint32_t words[5];  // GETGLOBAL 1 'Application'; SELF 1 1 'set_post_processor_effect'; LOADK 3, 4; CALL 1 4 1
 };
 constexpr CallPatch kMotionBlurCalls[] = {
-    {"Setup.lua", {0x00178045, 0x00e3804b, 0x0023c0c1, 0x000e8101, 0x0200405c}},
-    {"MenuSetup.lua", {0x00098045, 0x00d6404b, 0x001680c1, 0x0016c101, 0x0200405c}},
+    {"MenuSetup.lua", {0x00098045, 0x00d6404b, 0x001680c1, 0x0016c101, 0x0200405c}},  // before Setup.lua: its name
+    {"Setup.lua", {0x00178045, 0x00e3804b, 0x0023c0c1, 0x000e8101, 0x0200405c}},      // ends the same way
 };
 constexpr uint32_t kMoveNothing = 0x00800040;  // MOVE 1 1
 
-void PatchMotionBlur(uint32_t zio) {
-  const uint32_t n = Load32(zio), p = Load32(zio + 4);
-  if (!n || !p || n > 1u << 20) return;
-  uint8_t* data = Mem()->TranslateVirtual<uint8_t*>(p);
+// In the loaded function tree (after luaU_undump: Setup.luc's call is at about byte 8678, past the first 8 KB block
+// the ZIO holds when luaU_undump starts, so it was never changed in the buffer; found 14 Dec, src/lua_proto.h).
+void PatchMotionBlur(uint32_t main_proto) {
+  const std::string source = wwof::lua::Proto{main_proto}.source();
   for (const CallPatch& patch : kMotionBlurCalls) {
-    if (!Contains(data, n, patch.script)) continue;
-    for (uint32_t i = 0; i + 20 <= n; ++i) {  // instructions aren't 4-byte aligned in the file
-      bool match = true;
-      for (uint32_t w = 0; w < 5 && match; ++w) match = ReadBE(data + i + w * 4) == patch.words[w];
-      if (!match) continue;
-      WriteBE(data + i + 16, kMoveNothing);
-      REXLOG_INFO("motion_blur: off ({} doesn't switch the motion blur effect on)", patch.script);
-      return;
-    }
+    if (source.find(patch.script) == std::string::npos) continue;
+    bool done = false;
+    wwof::lua::ForEach(main_proto, [&](const wwof::lua::Proto& p) {
+      const uint32_t n = p.sizecode();
+      for (uint32_t i = 0; !done && i + 5 <= n; ++i) {
+        bool match = true;
+        for (uint32_t w = 0; w < 5 && match; ++w) match = p.instruction(i + w) == patch.words[w];
+        if (!match) continue;
+        p.set_instruction(i + 4, kMoveNothing);
+        done = true;
+        REXLOG_INFO("motion_blur: off ({} doesn't switch the motion blur effect on)", patch.script);
+      }
+    });
+    if (!done) REXLOG_WARN("motion_blur: {}'s call wasn't found; the blur stays on", patch.script);
+    return;
   }
 }
 
@@ -124,7 +132,8 @@ void PatchMotionBlur(uint32_t zio) {
 REX_HOOK_RAW(sub_826AC888) {
   wwof::script_dump::Dump(ctx.r4.u32, ctx.r6.u32, true);  // before our patches: the game's own bytes
   if (REXCVAR_GET(skip_intro)) PatchChunk(ctx.r4.u32);
-  if (!REXCVAR_GET(motion_blur)) PatchMotionBlur(ctx.r4.u32);
-  wwof::cheats::Patch(ctx.r4.u32);  // Gameplay Enhancements forced on (src/cheats.cpp)
   __imp__sub_826AC888(ctx, base);
+  const uint32_t main_proto = ctx.r3.u32;  // the loaded script's main function
+  if (!REXCVAR_GET(motion_blur)) PatchMotionBlur(main_proto);
+  wwof::cheats::PatchLoaded(main_proto);  // Gameplay Enhancements forced on (src/cheats.cpp)
 }
