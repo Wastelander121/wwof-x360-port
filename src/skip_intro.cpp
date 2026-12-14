@@ -98,8 +98,8 @@ struct CallPatch {
   uint32_t words[5];  // GETGLOBAL 1 'Application'; SELF 1 1 'set_post_processor_effect'; LOADK 3, 4; CALL 1 4 1
 };
 constexpr CallPatch kMotionBlurCalls[] = {
-    {"MenuSetup.lua", {0x00098045, 0x00d6404b, 0x001680c1, 0x0016c101, 0x0200405c}},  // before Setup.lua: its name
-    {"Setup.lua", {0x00178045, 0x00e3804b, 0x0023c0c1, 0x000e8101, 0x0200405c}},      // ends the same way
+    {"MenuSetup.lua", {0x00098045, 0x00d6404b, 0x001680c1, 0x0016c101, 0x0200405c}},
+    {"Setup.lua", {0x00178045, 0x00e3804b, 0x0023c0c1, 0x000e8101, 0x0200405c}},
 };
 constexpr uint32_t kMoveNothing = 0x00800040;  // MOVE 1 1
 
@@ -108,7 +108,10 @@ constexpr uint32_t kMoveNothing = 0x00800040;  // MOVE 1 1
 void PatchMotionBlur(uint32_t main_proto) {
   const std::string source = wwof::lua::Proto{main_proto}.source();
   for (const CallPatch& patch : kMotionBlurCalls) {
-    if (source.find(patch.script) == std::string::npos) continue;
+    // The file itself (data\lib\setups\Setup.lua), not another script whose name ends the same way
+    // (FrontEndSetup.lua...: test 14 Dec 21:08 warned for those).
+    const std::string tail = std::string("\\") + patch.script;
+    if (source.size() < tail.size() || source.compare(source.size() - tail.size(), tail.size(), tail) != 0) continue;
     bool done = false;
     wwof::lua::ForEach(main_proto, [&](const wwof::lua::Proto& p) {
       const uint32_t n = p.sizecode();

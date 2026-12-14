@@ -68,7 +68,7 @@ starts LOADBOOL 1 1 0 (0x00800042), RETURN 1 2 0 (0x0100005e); with any on, any_
 (GETTABLE '_cheated') return true too. Checked on the real CheatsManager.luc (patched copy disassembles as intended;
 only those functions change). Callers: PlayerDamage (life_x3), ScriptElements (super_weapons: the level's start
 weapons), PlayerWeapon / PlayerInQM (unlimited_ammo), PlayerAdrenaline, BaseBulletWeapon (one_shot_one_kill).
-**Tests 20:57 / 21:01: no effect.** The ZIO holds only the first ~8 KB block when luaU_undump starts (the dump of
+**WORKS (user 21:09, wwof_290.log: "Unlimited Ammo on (cheat04)", 9 cheat queries found, achievements disabled; motion blur off reached Setup.lua). In 0.1.4.** **Tests 20:57 / 21:01: no effect.** The ZIO holds only the first ~8 KB block when luaU_undump starts (the dump of
 CheatsManager.luc was 8012 bytes of 40166: the reader refills it in luaZ_read 0x82694650 / luaZ_fill 0x82694538), so
 the methods were never in the buffer. Fixed (21:10): the patches now run after luaU_undump returns, on the loaded
 function tree (src/lua_proto.h: Proto k @8, code @12, p @16, source @32, sizek @40, sizecode @44, sizep @52, 76 bytes;
