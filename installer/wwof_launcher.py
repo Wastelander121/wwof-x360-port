@@ -388,6 +388,7 @@ DEFAULTS = {
     "speakers": "Auto",
     "dialogue_boost": False,
     "background_mute": True,
+    "combat_music": True,  # the levels' combat music during fights (user request, 18 Dec; src/combat_music.cpp)
     # The native renderer's own brightness curve (wwof_app.h --brightness), on top of the game's slider: 100 = as
     # the game draws it.
     "brightness": 100,
@@ -877,6 +878,7 @@ def game_cvars(s, screen=None) -> dict:
     c["speakers"] = SPEAKERS_CVAR.get(s.get("speakers"), "auto")
     c["dialogue_boost"] = bool(s.get("dialogue_boost"))
     c["background_mute"] = bool(s.get("background_mute", True))
+    c["combat_music"] = bool(s.get("combat_music", True))
     c["fov_scale"] = float(s.get("fov", "1.0"))
     c["aim_zoom"] = float(s.get("aim_zoom", "1.0"))
     c["full_res_lighting"] = bool(s.get("full_res_lighting"))
@@ -1046,6 +1048,7 @@ LAUNCHER_CVARS = {
     "speakers": ("speakers",),
     "dialogue_boost": ("dialogue_boost",),
     "background_mute": ("background_mute",),
+    "combat_music": ("combat_music",),
     "deadzone": ("left_stick_deadzone_percentage", "right_stick_deadzone_percentage"),
     "vibration": ("vibration",),
     "input_device": ("pad_prompts", "mnk_mode", "mnk_mouse", "mnk_sensitivity", "mouse_invert", "mouse_curve_range",
@@ -2136,6 +2139,9 @@ class SettingsView(tk.Frame):
                      "quieter.")
         self._toggle(page, "background_mute", "Mute in the background",
                      "No sound while you're in another window (Alt+Tab); it comes back when you return to the game.")
+        self._toggle(page, "combat_music", "Combat music",
+                     "The music that takes over during every fight. Disabled, the level's own music keeps playing "
+                     "through fights.")
 
         # Controls ------------------------------------------------------------
         page = self._settings_page("Controls")

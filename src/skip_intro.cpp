@@ -24,6 +24,7 @@
 #include <string>
 
 #include "cheats.h"
+#include "combat_music.h"
 #include "lua_proto.h"
 #include "script_dump.h"
 
@@ -139,4 +140,5 @@ REX_HOOK_RAW(sub_826AC888) {
   const uint32_t main_proto = ctx.r3.u32;  // the loaded script's main function
   if (!REXCVAR_GET(motion_blur)) PatchMotionBlur(main_proto);
   wwof::cheats::PatchLoaded(main_proto);  // Gameplay Enhancements forced on (src/cheats.cpp)
+  wwof::combat_music::PatchLoaded(main_proto);  // no combat music (src/combat_music.cpp)
 }

@@ -8,7 +8,7 @@ and build_sdk.bat configures its build folder from scratch when the cache names 
 **This file is how work resumes after a context reset:** update it (here and the project copy `wwof/HANDOFF.md`)
 whenever something is found, decided or changed, not only at the end of a session, and keep "Resume here" current.
 
-## Resume here (updated 2026-12-14)
+## Resume here (updated 2026-12-18)
 
 ### Black main menu: FIXED by SDK `0041-invalidate-physical-commit.patch` (user 07:34: 0 black of 10, no STALE pages)
 
@@ -32,6 +32,17 @@ commit can be processed after the resolve and the fresh resolve image is dropped
 Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native `0309-commit-not-exact-write.patch`
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
+
+### Combat music off (18 Dec, a player's request via the user; written, not built)
+
+"An annoying combat track plays during every combat encounter; can't disable it without muting music." Each level
+plays one song (ScriptElements ScriptPlayMusic: managers.music2:play_nice(song), set_mode "navigation_calm") with modes
+navigation_calm / navigation / battle; PlayerMusic:update (PlayerMusic.luc main/16) picks once a second: battle while
+enemies are in combat, navigation while enemies near are distracted, else navigation_calm. src/combat_music.cpp,
+--combat_music (default true): false changes that function's LOADK 'battle' to load 'navigation' (in the loaded
+function tree, skip_intro.cpp's post-undump hook; found by the constants battle / navigation / set_mode in the script
+named PlayerMusic). Logs "combat_music: off". PlayerMusic's older change_state / _combat_music ("action") isn't called.
+Launcher Audio > Mix "Combat music" (Disabled | Enabled, on), 5 languages. For 0.1.5 (0.1.4 published 14 Dec 21:30).
 
 ### Cheat codes as switches (14 Dec 20:37, user: "turn the cheat codes into toggle switches?"; investigating)
 
