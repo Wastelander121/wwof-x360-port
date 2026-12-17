@@ -286,7 +286,9 @@ VSYNC = ["off", "on"]
 OFF_ON = ["off", "on"]
 FPS_COUNTER = ["Off", "FPS", "Detailed (frame times, GPU, CPU, memory)"]
 # Input device (Controls tab; back in the launcher 6 Dec, user, after mouse look, keyboard prompts and the title
-# menu's hold-to-quit were tested). Auto: a controller, with Xbox or PlayStation prompts to match the one connected.
+# menu's hold-to-quit were tested). Auto: a controller and the keyboard and mouse together (since 18 Dec, user, for
+# 0.1.5; controller only until then); the prompts follow the one used last, a pad's matching its kind. The SDK merges
+# every device into player 1 (shared_pads, on by default), so the keyboard doesn't take a pad's place.
 # Keyboard and mouse: --mnk_mode --mnk_mouse (src/kbm_binds.cpp keys, src/mouse_look.cpp direct mouse look); the
 # prompts follow the last input (keys from prompts/keyboard.txt, or a pad's buttons if one is used). Xbox /
 # PlayStation controller: a controller with those prompts fixed (src/pad_prompts.cpp --pad_prompts). Only the chosen
@@ -894,7 +896,7 @@ def game_cvars(s, screen=None) -> dict:
     c["right_stick_deadzone_percentage"] = deadzone
     c["vibration"] = bool(s.get("vibration", True))
     device = s.get("input_device", "Auto")
-    kbm = device == "Keyboard and mouse"
+    kbm = device in ("Auto", "Keyboard and mouse")  # the keyboard and mouse are on with Auto too (18 Dec)
     c["pad_prompts"] = INPUT_PROMPTS.get(device, "auto")
     c["mnk_mode"] = kbm
     c["mnk_mouse"] = kbm
@@ -1942,7 +1944,7 @@ class SettingsView(tk.Frame):
         self._choice(quick, "fps", "Frame rate", FPS, ["30", "60", "90", "120", "∞"],
                      desc="60 is the original. 90, 120 and ∞ (uncapped) are new.")
         self._choice(quick, "input_device", "Input device", INPUT_DEVICES, ["Auto", "KBM", "XBOX", "PS"],
-                     desc="Auto matches the buttons on screen to your controller.")
+                     desc="Auto takes a controller or the keyboard and mouse, with the buttons on screen to match.")
 
     def _settings_page(self, name):
         holder, inner, canvas = self._scroll_area(self.settings_area, name)
@@ -2147,7 +2149,8 @@ class SettingsView(tk.Frame):
         page = self._settings_page("Controls")
         self._section(page, "Input")
         self._choice(page, "input_device", "Input device", INPUT_DEVICES, ["Auto", "KBM", "XBOX", "PS"],
-                     desc="Auto plays with a controller, with Xbox or PlayStation buttons to match the one connected.")
+                     desc="Auto plays with a controller or the keyboard and mouse: the buttons on screen follow the "
+                          "one you used last, Xbox or PlayStation to match your controller.")
         # Only the chosen device's settings are shown: controller ones for Auto, Xbox and PlayStation, keyboard ones
         # for keyboard and mouse (user, 6 Dec).
         pad = self._group(page)
@@ -2484,11 +2487,14 @@ class SettingsView(tk.Frame):
 
     def _input_device_changed(self):
         device = self.vars["input_device"].get()
-        if device == "Keyboard and mouse":
-            self.pad_settings.grid_remove()
+        # Auto: both groups (a controller and the keyboard and mouse, 18 Dec).
+        if device in ("Auto", "Keyboard and mouse"):
             self.kbm_settings.grid()
         else:
             self.kbm_settings.grid_remove()
+        if device == "Keyboard and mouse":
+            self.pad_settings.grid_remove()
+        else:
             self.pad_settings.grid()
         # Gyro aiming: PlayStation pads only (007's): hidden for Xbox, labelled "PS only" under Auto.
         if device == "Xbox controller":

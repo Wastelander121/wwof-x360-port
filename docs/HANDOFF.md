@@ -33,6 +33,14 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Auto input includes the keyboard and mouse (18 Dec, user, for 0.1.5; launcher only, not run)
+
+game_cvars: kbm = device in (Auto, Keyboard and mouse): Auto now sets mnk_mode / mnk_mouse and the mouse settings
+(sensitivity, invert, curve sensitivity); pad_prompts stays auto (prompts follow the last input). Safe with a pad: the
+SDK's shared_pads (default on) merges every device, the keyboard included, into player 1 (SharedAssignment). Controls
+tab: Auto shows the controller group (with gyro) and the keyboard-and-mouse group; Keyboard and mouse only the latter;
+Xbox / PlayStation only the controller group. Descriptions updated (5 languages).
+
 ### Combat music off (18 Dec, a player's request via the user; written, not built)
 
 "An annoying combat track plays during every combat encounter; can't disable it without muting music." Each level
