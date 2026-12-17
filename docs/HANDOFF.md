@@ -33,6 +33,24 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Unused character skins (Sloan, Cathy, Spider; 18 Dec, player request via user; research only)
+
+Request: add the allegedly cancelled DLC skins as new character entries (a 2013 PC mod, ModDB "Wanted Model
+Replacement", swapped them over existing player models with the GRAW bundle extractor; it crashed on player death).
+Found in the level scripts (09_CHU_D LinearFile):
+- The player unit is chosen in ScriptElements main/1 (line 92): play_with_wesley -> wesleyKillerBody, swatleader ->
+  player_swatleader, swatleaderFEAR (always false) -> player_swatleaderFEAR, russian, brummel, immortal, **spider ->
+  player_spider**, janice, pekwarski -> player_bodyguard, fastkiller, assassin -> wesleyKillerSuit, cross; else by the
+  level's suit (SUIT / CrossKillerSuit / WesleyKillerSuit / Cross), default 'player'.
+- CheatsManager play_with_* read cheatNN (cross 06, assassin 07, wesley 12, swatleader 13, russian 14, brummel 15,
+  spider 16, immortal 17, pekwarski 18/23, fastkiller 19, janice 21). MainMenuManager's select-character list:
+  menu_select_character_01..12 for cheat06,07,12,13,14,15,16(->_09),17(->_08),18,19,21,22,23.
+- NPC units: AiData lists 'sloan', 'spider', 'spiderGirl' (and sloan_anim); KillerSounds / KillerDamage special-case
+  spiderGirl and sloan. **No 'cathy' anywhere in the scripts.** No player_sloan / player_cathy unit name.
+Next: list the units in quick.bundle / stream.bundle on the PC (Sloan / Cathy / Spider models and whether player_spider
+already uses the unused Spider model); then either a new player unit per skin (bundle or unit-loader redirect) or a
+model swap at load time, plus an entry (launcher Character choice, or the select-character list).
+
 ### Auto input includes the keyboard and mouse (18 Dec, user, for 0.1.5; launcher only, not run)
 
 game_cvars: kbm = device in (Auto, Keyboard and mouse): Auto now sets mnk_mode / mnk_mouse and the mouse settings
