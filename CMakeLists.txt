@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.25)
 project(wwof LANGUAGES CXX)
 
 # The release number, shown in the log's first line (version_log.cpp).
-set(WWOF_RELEASE "0.1.4")
+set(WWOF_RELEASE "0.1.5")
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

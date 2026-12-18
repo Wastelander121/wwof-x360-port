@@ -33,6 +33,12 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Release 0.1.5 prepared (18 Dec 19:20, user: "push out the other changes")
+
+VERSION, GAME_VERSION and CMake WWOF_RELEASE 0.1.5 (game changes: player_character, combat_music, SDK patch 0045;
+installs rebuild), SDK bundle wwof11 (OWN_PATCHES wf46). Notes docs/releases/0.1.5.md. Graphics bugs (heat shimmer,
+light rectangle) left for later (user). Tag push is the user's: `git tag v0.1.5 origin/main`, `git push origin v0.1.5`.
+
 ### Shadows: left as the original (user, 18 Dec 19:08)
 
 Blocky stair-stepped shadow edges with a dotted rim (user screenshot 18:54, render scale 2): the shadow map's own
