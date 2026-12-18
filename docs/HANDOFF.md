@@ -33,7 +33,7 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
-### Arana / Cathy: rewrite player_spider's object, not its unit (18 Dec 18:35; written, not built)
+### Arana / Cathy: rewrite player_spider's object, not its unit (18 Dec 18:35; **works**, user 18:34)
 
 18:27 test (SDK 0045 built, log "player_spider's unit loads beings_spiderGirl"): the swap ran, then a crash in
 sub_821BC090 (read of 0) under the player's extension setup: the NPC objects have their own animation_set (khaty /
