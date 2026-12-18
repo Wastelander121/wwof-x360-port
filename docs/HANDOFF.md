@@ -33,6 +33,19 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Tester videos (18 Dec 18:38; 0.1.4, RTX 5080, 4K, render scale 3, full_res_lighting on; not reproduced yet)
+
+- **Smoke as flat squares** (YouTube IFSiCcIo3Eg, 5 s, town level by daylight): about once a second, pale
+  see-through squares rise, rotate and grow above a roof beam: smoke/dust particles drawn without their soft texture
+  shape (texture or blend/alpha wrong on that particle draw). Native renderer suspect.
+- **One-frame light flash with straight edges** (17unljWEMzE, 17 s, balcony above a courtyard at night, frames 724 and
+  987 of 60 fps): a lit rectangle round the courtyard pillar for one frame next to an enemy's muzzle flash: a point
+  light drawn as its full screen rectangle without falloff. Suspect render scale / full_res_lighting
+  (max_lighting_resolution 1280x720 at 4K). The reported "distortion at the bottom of the screen": not seen in any
+  frame (bottom 120 rows checked once a second, bottom 40 rows frame by frame at the flash).
+- Log (game.previous.log, 16 Dec): clean 7-minute session, no errors.
+Next: try both with render scale 1 and full_res_lighting off; RenderDoc / BOTS_GFX_TRACE_TEXTURES on the smoke.
+
 ### Arana / Cathy: rewrite player_spider's object, not its unit (18 Dec 18:35; **works**, user 18:34)
 
 18:27 test (SDK 0045 built, log "player_spider's unit loads beings_spiderGirl"): the swap ran, then a crash in
