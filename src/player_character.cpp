@@ -19,8 +19,8 @@
 // Arana / Cathy (18 Dec 18:10): player_arana isn't in the unit database (compiled\x360\index.bdb has no player_arana
 // or beings_player_arana: World's unit lookup found nothing and the spawn crashed), and Cathy has no player unit. Both
 // spawn player_spider (in the database; the henchman skin) with its model swapped while the game reads its unit file
-// from quick.bundle: sub_829D83C8 (file object r3 (handle @40), buffer r4, size r5, offset r6) is the game's one
-// NtReadFile caller for its data; after a read from quick.bundle, `<model file="beings_player_spider"/>` in the
+// from quick.bundle: SDK patch 0045's read filter (Install, from WwofApp::OnPostSetup) sees every read; after a read
+// from quick.bundle, `<model file="beings_player_spider"/>` in the
 // player_spider unit becomes `<model file="beings_spiderGirl"/>` (the boss's object, spider02_* textures) or
 // `<model file="beings_khaty"/>`, padded with spaces to the same length. Both objects are in the database.
 
@@ -36,17 +36,12 @@
 #include <string_view>
 
 #include <rex/cvar.h>
-#include <rex/hook.h>
+#include <rex/kernel/xboxkrnl/read_filter.h>
 #include <rex/logging.h>
-#include <rex/ppc/context.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xfile.h>
 
 REXCVAR_DEFINE_STRING(player_character, "game", "Gameplay",
                       "Play as: game (the game's choice, its character cheats included), sloan, arana, cathy or "
                       "spider (Spider's henchman)");
-
-REX_EXTERN(__imp__sub_829D83C8);
 
 namespace wwof::player_character {
 
@@ -142,16 +137,22 @@ void PatchLoaded(uint32_t main_proto) {
 
 }  // namespace wwof::player_character
 
-// The game's file reads (see the top): player_spider's model swapped when a choice borrows that unit.
-REX_HOOK_RAW(sub_829D83C8) {
-  const uint32_t file = ctx.r3.u32, buffer = ctx.r4.u32, size = ctx.r5.u32;
-  __imp__sub_829D83C8(ctx, base);
-  if (ctx.r3.u32 != 0 || size < 64) return;  // NTSTATUS: 0 = read
+namespace wwof::player_character {
+
+// Every file read (SDK patch 0045, NtReadFile): player_spider's model swapped when a choice borrows that unit. (The
+// guest read wrapper sub_829D83C8 doesn't see every read: the bundle is also read through a stored pointer to the
+// NtReadFile thunk, 0x82D63DC8; 18 Dec 18:13 the swap never ran from there.)
+namespace {
+void FilterRead(const std::string& path, uint64_t, uint8_t* data, uint32_t length) {
   static const std::string choice = REXCVAR_GET(player_character);
-  const auto model = wwof::player_character::kModels.find(choice);
-  if (model == wwof::player_character::kModels.end()) return;
-  const uint32_t handle = *wwof::lua::Mem()->TranslateVirtual<const uint32_t*>(file + 40);
-  auto object = REX_KERNEL_OBJECTS()->LookupObject<rex::system::XFile>(__builtin_bswap32(handle));
-  if (!object || !object->path().ends_with("quick.bundle")) return;
-  wwof::player_character::SwapModel(wwof::lua::Mem()->TranslateVirtual<uint8_t*>(buffer), size, model->second);
+  const auto model = kModels.find(choice);
+  if (model == kModels.end() || length < 64 || !path.ends_with("quick.bundle")) return;
+  SwapModel(data, length, model->second);
 }
+}  // namespace
+
+void Install() {
+  if (kModels.count(REXCVAR_GET(player_character))) rex::kernel::xboxkrnl::SetReadFilter(&FilterRead);
+}
+
+}  // namespace wwof::player_character

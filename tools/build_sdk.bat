@@ -30,7 +30,7 @@ rem 6 logical processors it filled about 10 MB of the log in 15 seconds; found i
 set "PATCHES=0002 0003 0004 0006 0008 0009 0024 0026 0027 0029 0030 0031"
 rem Our own SDK fixes (tools\sdk-patches\*.patch), applied after Skullburglar's. Change this tag
 rem when that folder changes, so an existing SDK checkout is patched again.
-set "OWN_PATCHES=wf45"
+set "OWN_PATCHES=wf46"
 set "PATCH_SET=%PATCHES% %OWN_PATCHES%"
 
 set "WORK=%~1"

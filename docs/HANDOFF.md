@@ -33,6 +33,15 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### SDK patch 0045 read filter (18 Dec 18:20; OWN_PATCHES wf46, SDK bundle wwof11; written, not built)
+
+The guest-side swap (hook on sub_829D83C8) never ran (18:13 test: Arana and Cathy both showed the henchman, no
+"unit loads" log line): the bundle is also read through a stored pointer to the NtReadFile thunk (0x82D63DC8 holds
+0x82BFF50C), not only via sub_829D83C8. tools/sdk-patches/0045-read-filter.patch: new include
+rex/kernel/xboxkrnl/read_filter.h, SetReadFilter(f); NtReadFile_entry calls f(path, offset, host bytes, bytes_read)
+after a successful read (offset from byte_offset or position - bytes_read). player_character.cpp: Install() (from
+WwofApp::OnPostSetup) sets the filter for arana / cathy; the guest hook is gone. Needs tools\build_sdk.bat.
+
 ### Arana and Cathy via player_spider's unit (18 Dec 18:15; written, not built)
 
 index.bdb (1,300,546 bytes, string table first) has player_sloan / beings_player_sloan but no player_arana or

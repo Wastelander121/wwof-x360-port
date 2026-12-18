@@ -17,6 +17,7 @@
 #include "crash_win.h"
 #include "audio_options.h"
 #include "discord_presence.h"
+#include "player_character.h"
 
 REXCVAR_DEFINE_BOOL(achievement_popups, true, "UI", "Show the achievement unlocked popup");
 
@@ -70,6 +71,7 @@ class WwofApp : public rex::ReXApp {
   void OnPostSetup() override {
     wwof::achievements::ExportList(runtime());
     wwof::discord::Start();  // the act on the player's Discord profile (src/discord_presence.cpp)
+    wwof::player_character::Install();  // Arana / Cathy's model in player_spider's unit (src/player_character.cpp)
   }
 
   std::unique_ptr<rex::ui::AchievementNotificationDialog> CreateAchievementNotificationDialog()

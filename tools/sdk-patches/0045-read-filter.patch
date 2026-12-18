@@ -1,0 +1,70 @@
+From: thegh0sts
+Subject: Let a port filter the bytes a title reads
+
+rex::kernel::xboxkrnl::SetReadFilter(f): after every successful NtReadFile, f(path, offset, bytes, length) sees the
+bytes read (host pointer into guest memory) and may change them in place. Wanted: Weapons of Fate swaps a unit's
+model in a file read from its bundle to play as characters its unit database lacks (src/player_character.cpp).
+
+diff --git a/include/rex/kernel/xboxkrnl/read_filter.h b/include/rex/kernel/xboxkrnl/read_filter.h
+new file mode 100644
+--- /dev/null
++++ b/include/rex/kernel/xboxkrnl/read_filter.h
+@@ -0,0 +1,19 @@
++/**
++ * Read filter: lets a port see (and change) the bytes a title reads from its files.
++ */
++#pragma once
++
++#include <cstdint>
++#include <string>
++
++namespace rex::kernel::xboxkrnl {
++
++// Called after every successful NtReadFile with the file's path (as the title opened it), the file offset the bytes
++// came from, the bytes (host pointer into guest memory) and how many were read. It may change the bytes in place.
++// Runs on the reading thread; keep it quick.
++using ReadFilter = void (*)(const std::string& path, uint64_t offset, uint8_t* data, uint32_t length);
++
++// Sets the filter (nullptr: none). The last one set wins.
++void SetReadFilter(ReadFilter filter);
++
++}  // namespace rex::kernel::xboxkrnl
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -12,8 +12,11 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <atomic>
++
+ #include <rex/filesystem/device.h>
+ #include <rex/kernel/xboxkrnl/private.h>
++#include <rex/kernel/xboxkrnl/read_filter.h>
+ #include <rex/logging.h>
+ #include <rex/memory.h>
+ #include <rex/hook.h>
+@@ -184,6 +187,12 @@
+                             open_options);
+ }
+ 
++namespace {
++std::atomic<ReadFilter> read_filter{nullptr};
++}  // namespace
++
++void SetReadFilter(ReadFilter filter) { read_filter.store(filter); }
++
+ u32 NtReadFile_entry(u32 file_handle, u32 event_handle, mapped_void apc_routine_ptr,
+                      mapped_void apc_context, ppc_ptr_t<X_IO_STATUS_BLOCK> io_status_block,
+                      mapped_void buffer, u32 buffer_length, mapped_u64 byte_offset_ptr) {
+@@ -216,6 +225,10 @@
+       result = file->Read(buffer.guest_address(), buffer_length,
+                           byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
+                           &bytes_read, apc_context.guest_address());
++      if (auto filter = read_filter.load(); filter && XSUCCEEDED(result) && bytes_read) {
++        const uint64_t from = byte_offset_ptr ? byte_offset : file->position() - bytes_read;
++        filter(file->path(), from, static_cast<uint8_t*>(buffer.host_address()), bytes_read);
++      }
+       if (io_status_block) {
+         io_status_block->status = result;
+         io_status_block->information = bytes_read;
