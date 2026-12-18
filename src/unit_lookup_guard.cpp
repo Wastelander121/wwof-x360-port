@@ -27,7 +27,9 @@ REX_EXTERN(__imp__sub_824B9730);
 namespace {
 
 rex::memory::Memory* Mem() { return rex::system::kernel_state()->memory(); }
-bool Plausible(uint32_t a) { return a >= 0x40000000u && a < 0xC0000000u && (a & 3) == 0; }
+// Any mapped guest address: the unit tables live in the physical heaps too (0xA0000000 and up; 18 Dec 18:00, the
+// first version only took 0x40000000-0xBFFFFFFF and skipped every lookup, so levels lost their props and crashed).
+bool Plausible(uint32_t a) { return a >= 0x00010000u && a < 0xFFFF0000u && (a & 3) == 0; }
 uint32_t Load32(uint32_t a) { return __builtin_bswap32(*Mem()->TranslateVirtual<const uint32_t*>(a)); }
 
 thread_local std::string g_last_name;
@@ -65,7 +67,7 @@ REX_HOOK_RAW(sub_824B9730) {
     found = ctx.r3.u32;
     ctx = saved;
   }
-  if (!found) {
+  if (!found && Plausible(holder) && Plausible(id)) {
     static std::set<std::string> told;
     if (told.insert(g_last_name).second)
       REXLOG_WARN("unit lookup: '{}' isn't on this unit (id {:08X}); call skipped instead of crashing", g_last_name,
