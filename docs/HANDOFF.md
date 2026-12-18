@@ -33,7 +33,17 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
-### Unused characters: --player_character (18 Dec 17:xx; written, not built or run)
+### Installer rebuild bug (18 Dec 17:40): copied sources kept old timestamps
+
+setup_project used shutil.copy2: a source changed since the last build but saved before it (skip_intro.cpp, 17:11, vs
+its object from the 17:13 build) looked up to date to ninja, so wwof.exe kept the old hook and player_character /
+combat_music were never called (no "player_character: '...'" line). Now: unchanged files skipped (filecmp), changed
+ones copied with shutil.copyfile (fresh mtime). Also check the other ports' installers (007, Bourne, Blood Stone) for
+the same copy2. Payload also needs installer\build_installer.bat before a launcher reinstall from the repo.
+Play as labels: "Spider (boss model)" = player_arana (spiderGirl), "Spider (game's skin)" = player_spider (spider);
+same character (user). player_character.cpp now matches the chooser by constants in any script and logs the setting.
+
+### Unused characters: --player_character (18 Dec 17:xx; first builds didn't include the hook call, see above)
 
 tools/bundle_scan.py (user ran it on the PC; quick.bundle starts "BNDL", version 2, a 0x110988-byte name tree: 01 01
 dir-name, 02 <u64 offset> <u32 size> 01 file-name, 03 end of dir) found **complete, unused player units in
