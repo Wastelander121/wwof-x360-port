@@ -72,28 +72,34 @@ uint32_t MakeString(const std::string& s) {
 
 void PatchLoaded(uint32_t main_proto) {
   const std::string choice = REXCVAR_GET(player_character);
+  static bool told = false;
+  if (!told) {
+    told = true;
+    REXLOG_INFO("player_character: '{}'", choice);
+  }
   const auto unit = kUnits.find(choice);
   if (unit == kUnits.end()) return;
+  // Found by its constants in any script (18 Dec: matching managers\ScriptElements.lua by name found nothing in a
+  // test, so the name isn't relied on).
   const wwof::lua::Proto main{main_proto};
-  // Only managers\ScriptElements.lua itself (its ScriptElements_* neighbours have their own sources).
-  const std::string source = main.source();
-  if (!main.valid() || !source.ends_with("\\ScriptElements.lua")) return;
-  bool done = false;
+  if (!main.valid()) return;
+  int done = 0;
   wwof::lua::ForEach(main_proto, [&](const wwof::lua::Proto& p) {
-    if (done || ConstantIndex(p, "play_with_wesley") < 0 || ConstantIndex(p, "wesleyKillerBody") < 0) return;
+    if (ConstantIndex(p, "wesleyKillerBody") < 0 || ConstantIndex(p, "play_with_wesley") < 0) return;
     const int slot = ConstantIndex(p, "player_swatleaderFEAR");
-    if (slot < 0 || p.sizecode() < 2) return;
+    if (slot < 0 || p.sizecode() < 2) {
+      REXLOG_WARN("player_character: a character chooser in {} without its usual constants; left as it is",
+                  main.source());
+      return;
+    }
     const uint32_t ts = MakeString(unit->second);
     if (!ts) return;
     wwof::lua::Store32(p.k() + 8 * uint32_t(slot), ts);  // the TValue's type stays 4 (string)
     p.set_instruction(0, kLOADK | (2u << 6) | (uint32_t(slot) << 14));
     p.set_instruction(1, kRETURN | (2u << 6) | (2u << 23));
-    done = true;
+    ++done;
   });
-  if (done)
-    REXLOG_INFO("player_character: every level spawns {}", unit->second);
-  else
-    REXLOG_WARN("player_character: get_character_unit_name not found in ScriptElements; the game picks the character");
+  if (done) REXLOG_INFO("player_character: {} spawns {} ({} function(s))", main.source(), unit->second, done);
 }
 
 }  // namespace wwof::player_character
