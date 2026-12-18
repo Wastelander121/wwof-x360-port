@@ -33,6 +33,19 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Play as results (18 Dec 17:44, user) and the lookup guard (written, not built)
+
+**Sloan works.** Spider's henchman (player_spider, model `spider`: the game's cheat16 "Spider" skin) is a male
+henchman (user), not Arana; relabelled. **Spider (Arana) (player_arana, model spiderGirl) crashed loading the level:**
+read of 0x128 in sub_824B8200 after the lookup sub_824B7BB8 returned null; chain Lua binding sub_824C9D90 (arg 2 a name
+string -> id, member call) -> sub_824B9730 (lookup in [self+1300]+44) -> 824B8200. player_arana.xml differs from
+player_sloan.xml only by lacking `<extension name="face" class="ActorFace"/>` (Player.lua checks face() before use);
+the beings_player_* objects and the models' part names match. src/unit_lookup_guard.cpp: the binding remembers its
+name argument; sub_824B9730 runs the lookup first and skips the call when it finds nothing ("unit lookup: '<name>'
+isn't on this unit ... skipped"). Next: build, run Arana, read the logged name.
+tools/bundle_extract.py: BNDL v2, u32 header+table size, table tree (01 01 dir, 02 u64 offset u32 size 01 name,
+03 end), absolute offsets. 26,536 files in quick.bundle.
+
 ### Installer rebuild bug (18 Dec 17:40): copied sources kept old timestamps
 
 setup_project used shutil.copy2: a source changed since the last build but saved before it (skip_intro.cpp, 17:11, vs
