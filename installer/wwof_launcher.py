@@ -1737,8 +1737,10 @@ class SettingsView(tk.Frame):
         self.refresh_last_save()
         # Again when the launcher comes back to the front, e.g. after a play session with it left open.
         top_level = self.winfo_toplevel()
+        # Skipped once this view is gone (redrawn in another language, or swapped for the installer): the binding
+        # stays on the window and the old view's labels no longer exist (user, 18 Dec: TclError on focus).
         top_level.bind("<FocusIn>", lambda e: (self.refresh_last_save(), self.refresh_overrides())
-                       if e.widget is top_level else None, add="+")
+                       if e.widget is top_level and self.winfo_exists() else None, add="+")
         # A launcher setting clicked is written at the next Play, even if set back to the same value (TOUCHED). Added
         # after the window is built, so only the player's own changes (and what they cause) count. Every change is
         # saved half a second later (007's, 13 Dec: no Save settings button).
