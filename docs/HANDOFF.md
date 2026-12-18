@@ -44,9 +44,12 @@ User chose to keep the original look.
 
 ### Tester videos (18 Dec 18:38; mission 2, 02_RES levels (user 18:48); 0.1.4, RTX 5080, 4K, render scale 3, full_res_lighting on; not reproduced yet)
 
-- **Smoke as flat squares** (YouTube IFSiCcIo3Eg, 5 s, town level by daylight): about once a second, pale
-  see-through squares rise, rotate and grow above a roof beam: smoke/dust particles drawn without their soft texture
-  shape (texture or blend/alpha wrong on that particle draw). Native renderer suspect.
+- **Smoke as flat squares** (YouTube IFSiCcIo3Eg, 5 s, mission 2 turret, 02_RES_B): the turret's barrel
+  steam, db\effect\m240_steam.xml (02_RES_B LinearFile): billboards with texture heat_dist_bm, blend add,
+  render_template **heat_shimmer** (rtdb sort 1900; method compiled), growing to 500 units, rotating, rising
+  (acceleration 0 0 50): a screen-refraction pass that samples a copy of the scene behind it. In game: flat pale
+  squares, so the scene copy it samples (or its UVs at render scale) is wrong. Not the textures: e_smoke_* are fine
+  DXT5 with alpha (checked). Next: does it happen at render scale 1? Then trace the shimmer draw's textures.
 - **One-frame light flash with straight edges** (17unljWEMzE, 17 s, balcony above a courtyard at night, frames 724 and
   987 of 60 fps): a lit rectangle round the courtyard pillar for one frame next to an enemy's muzzle flash: a point
   light drawn as its full screen rectangle without falloff. Suspect render scale / full_res_lighting
