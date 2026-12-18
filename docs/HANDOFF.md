@@ -33,6 +33,15 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Shadows: left as the original (user, 18 Dec 19:08)
+
+Blocky stair-stepped shadow edges with a dotted rim (user screenshot 18:54, render scale 2): the shadow map's own
+texel size (cascaded, 4 slices in quarters of one `shadow_depth` target, core\shaders\shadow_processor.xml slices
+0-800 / 650-1600 / 1300-5500 / 5100-17500; size set in engine code, not data; render scale doesn't enlarge it) plus the
+game's dithered softening at scene resolution. Full-resolution lighting doesn't affect it. A bigger map would mean
+finding the engine's shadow_depth size (EDRAM caps it near 1536x1536) or a renderer-side upscale of that target.
+User chose to keep the original look.
+
 ### Tester videos (18 Dec 18:38; mission 2, 02_RES levels (user 18:48); 0.1.4, RTX 5080, 4K, render scale 3, full_res_lighting on; not reproduced yet)
 
 - **Smoke as flat squares** (YouTube IFSiCcIo3Eg, 5 s, town level by daylight): about once a second, pale
