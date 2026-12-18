@@ -33,6 +33,16 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Arana / Cathy: rewrite player_spider's object, not its unit (18 Dec 18:35; written, not built)
+
+18:27 test (SDK 0045 built, log "player_spider's unit loads beings_spiderGirl"): the swap ran, then a crash in
+sub_821BC090 (read of 0) under the player's extension setup: the NPC objects have their own animation_set (khaty /
+spiderGirl) and animation_group "enemy", not "wesley" / "player". Now the read filter rewrites beings_player_spider.xml
+instead: spider -> spiderGirl / khaty everywhere, the body graphic_group's meshes set to the model's own (Arana: head
+hands body eyes; Cathy: arms body eyes hair; from the .diesel strings), indentation dropped, space-padded to the same
+length. Checked on the real file: the Arana result has the same elements as the game's own beings_player_arana.xml;
+both parse. All three models have the same *_col parts and wesley_*_xtr points (no LegWeapon in any, Sloan's either).
+
 ### SDK patch 0045 read filter (18 Dec 18:20; OWN_PATCHES wf46, SDK bundle wwof11; written, not built)
 
 The guest-side swap (hook on sub_829D83C8) never ran (18:13 test: Arana and Cathy both showed the henchman, no

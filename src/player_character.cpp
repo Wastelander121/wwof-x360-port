@@ -21,8 +21,7 @@
 // spawn player_spider (in the database; the henchman skin) with its model swapped while the game reads its unit file
 // from quick.bundle: SDK patch 0045's read filter (Install, from WwofApp::OnPostSetup) sees every read; after a read
 // from quick.bundle, `<model file="beings_player_spider"/>` in the
-// player_spider unit becomes `<model file="beings_spiderGirl"/>` (the boss's object, spider02_* textures) or
-// `<model file="beings_khaty"/>`, padded with spaces to the same length. Both objects are in the database.
+// player_spider's object becomes one for the spiderGirl (spider02_* textures) or khaty model (RewriteObject).
 
 #include "generated/default/wwof_pch.h"
 
@@ -34,6 +33,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <rex/cvar.h>
 #include <rex/kernel/xboxkrnl/read_filter.h>
@@ -51,25 +51,63 @@ constexpr uint32_t kLOADK = 1, kRETURN = 30;
 
 const std::map<std::string, std::string> kUnits = {
     {"sloan", "player_sloan"}, {"arana", "player_spider"}, {"cathy", "player_spider"}, {"spider", "player_spider"}};
-// The object player_spider's unit file loads instead of its own, for the choices that borrow it.
-const std::map<std::string, std::string> kModels = {{"arana", "beings_spiderGirl"}, {"cathy", "beings_khaty"}};
+// Arana / Cathy: player_spider's object (beings_player_spider.xml) rewritten as it's read, for another model: the
+// model and material name, every spider_* part name, and the visible meshes. Everything that makes it a player
+// (animation set "wesley", group "player", Wesley's attachment points, bodies) stays: the NPC objects
+// (beings_spiderGirl, beings_khaty) have their own animation set and group "enemy", and spawning player_spider with
+// one of them crashed (18 Dec 18:27). All three models have the same collision parts and wesley_*_xtr points.
+struct Model {
+  const char* name;
+  std::vector<const char*> meshes;
+};
+const std::map<std::string, Model> kModels = {
+    {"arana", {"spiderGirl", {"head", "hands", "body", "eyes"}}},  // as the game's own unused beings_player_arana
+    {"cathy", {"khaty", {"arms", "body", "eyes", "hair"}}}};
 
-// player_spider's unit file as read from quick.bundle: its model swapped for `object` (same length, spaces after).
-void SwapModel(uint8_t* data, uint32_t size, const std::string& object) {
-  static const std::string unit = "name=\"player_spider\"";
-  static const std::string model = "<model file=\"beings_player_spider\"/>";
-  const std::string with = "<model file=\"" + object + "\"/>";
-  if (with.size() > model.size()) return;
+std::string ReplaceAll(std::string s, std::string_view from, std::string_view to) {
+  for (size_t at = s.find(from); at != std::string::npos; at = s.find(from, at + to.size()))
+    s.replace(at, from.size(), to);
+  return s;
+}
+
+// beings_player_spider's text, if it's in this read whole, rewritten for `model` in the same number of bytes.
+void RewriteObject(uint8_t* data, uint32_t size, const Model& model) {
+  static const std::string head = "<dynamic_object>";
+  static const std::string diesel = "<diesel file=\"spider\" materials=\"spider\"";
+  static const std::string tail = "</dynamic_object>";
   const std::string_view text(reinterpret_cast<const char*>(data), size);
-  for (size_t at = text.find(unit); at != std::string_view::npos; at = text.find(unit, at + 1)) {
-    const size_t m = text.find(model, at);
-    if (m == std::string_view::npos || m - at > 400) continue;
-    std::memcpy(data + m, with.data(), with.size());
-    std::memset(data + m + with.size(), ' ', model.size() - with.size());
+  for (size_t at = text.find(diesel); at != std::string_view::npos; at = text.find(diesel, at + 1)) {
+    const size_t start = text.rfind(head, at);
+    const size_t end = text.find(tail, at);
+    if (start == std::string_view::npos || at - start > 64 || end == std::string_view::npos) continue;
+    const size_t length = end + tail.size() - start;
+    std::string out(text.substr(start, length));
+    // The visible meshes: the target model's own.
+    const size_t group = out.find("<graphic_group name=\"body\"");
+    const size_t group_end = group == std::string::npos ? group : out.find("</graphic_group>", group);
+    const size_t inner = group == std::string::npos ? group : out.find('>', group);
+    if (group_end == std::string::npos || inner == std::string::npos || inner > group_end) continue;
+    std::string meshes = "\n";
+    for (const char* m : model.meshes)
+      meshes += std::string("<object name=\"spider_") + m + "_mesh\" shadow_caster=\"true\"/>\n";
+    out.replace(inner + 1, group_end - inner - 1, meshes);
+    out = ReplaceAll(std::move(out), "spider", model.name);
+    // Room for longer names: indentation dropped.
+    std::string packed;
+    packed.reserve(out.size());
+    bool line_start = false;
+    for (char c : out) {
+      if (line_start && (c == ' ' || c == '\t')) continue;
+      line_start = c == '\n';
+      packed += c;
+    }
+    if (packed.size() > length) continue;
+    std::memcpy(data + start, packed.data(), packed.size());
+    std::memset(data + start + packed.size(), ' ', length - packed.size());
     static bool told = false;
     if (!told) {
       told = true;
-      REXLOG_INFO("player_character: player_spider's unit loads {}", object);
+      REXLOG_INFO("player_character: player_spider's object now uses the {} model", model.name);
     }
   }
 }
@@ -100,6 +138,7 @@ uint32_t MakeString(const std::string& s) {
   made[s] = ts;
   return ts;
 }
+
 
 }  // namespace
 
@@ -147,7 +186,7 @@ void FilterRead(const std::string& path, uint64_t, uint8_t* data, uint32_t lengt
   static const std::string choice = REXCVAR_GET(player_character);
   const auto model = kModels.find(choice);
   if (model == kModels.end() || length < 64 || !path.ends_with("quick.bundle")) return;
-  SwapModel(data, length, model->second);
+  RewriteObject(data, length, model->second);
 }
 }  // namespace
 
