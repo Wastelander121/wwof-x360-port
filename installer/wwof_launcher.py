@@ -348,9 +348,9 @@ CHEATS = {
 # units quick.bundle has that the game never picks (Sloan, Arana), and Spider (cheat16 in the game). Game's choice:
 # the game's own (its character enhancements included).
 PLAYER_CHARACTERS = ["game", "sloan", "arana", "spider"]
-# Arana and Spider are the same character (Arana is Spanish for Spider; user, 18 Dec) with two models: the boss's
-# (spiderGirl, beings_player_arana, unused) and the game's own Spider skin (spider, beings_player_spider, cheat16).
-PLAYER_CHARACTER_LABELS = ["Game's choice", "Sloan", "Spider (boss model)", "Spider (game's skin)"]
+# Arana is Spider (Spanish; user, 18 Dec): the boss's model (spiderGirl, beings_player_arana, unused). The game's own
+# "Spider" skin (spider, beings_player_spider, cheat16) is a male henchman (user, 18 Dec 17:50), one of her gang.
+PLAYER_CHARACTER_LABELS = ["Game's choice", "Sloan", "Spider (Araña)", "Spider's henchman"]
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
@@ -2229,8 +2229,8 @@ class SettingsView(tk.Frame):
         self._section(page, "Play as")
         self._choice(page, "player_character", "Character", PLAYER_CHARACTERS, PLAYER_CHARACTER_LABELS,
                      desc="Every level starts as this character, whatever the game's own character choice. Sloan "
-                          "and Spider's boss model are playable characters left unused in the game's files. From the "
-                          "next level or checkpoint load.", listed=True)
+                          "and Spider (Araña) are playable characters left unused in the game's files. From the next "
+                          "level or checkpoint load.", listed=True)
         self._section(page, "Always on")
         for key, (name, desc) in CHEATS.items():
             self._toggle(page, key, name, desc)
