@@ -33,6 +33,16 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Arana and Cathy via player_spider's unit (18 Dec 18:15; written, not built)
+
+index.bdb (1,300,546 bytes, string table first) has player_sloan / beings_player_sloan but no player_arana or
+beings_player_arana; it has beings_spiderGirl, beings_khaty and their textures (spiderGirl uses spider02_*). The
+game's one data-read path: sub_829D83C8 (file obj r3, handle @40; buffer r4, size r5, offset r6) -> NtReadFile
+(thunk 0x82BFF50C, ordinal 0xF0); the other two NtReadFile callers read 1 KB at 2048 (volume checks).
+player_character.cpp now hooks it: for arana / cathy the chooser returns player_spider and, after a quick.bundle read,
+player_spider's `<model file="beings_player_spider"/>` becomes beings_spiderGirl / beings_khaty (space-padded;
+checked on the real file: same length, parses). Logs "player_spider's unit loads <object>". Launcher: Cathy added.
+
 ### Spider (Arana) cause found (18 Dec 18:04): player_arana isn't in the unit database
 
 The lookup guard (built twice; the first version's address check skipped every lookup and broke the level) named the

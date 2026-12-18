@@ -347,10 +347,11 @@ CHEATS = {
 # Play as (Cheats tab; player request via the user, 18 Dec; src/player_character.cpp --player_character): the player
 # units quick.bundle has that the game never picks (Sloan, Arana), and Spider (cheat16 in the game). Game's choice:
 # the game's own (its character enhancements included).
-PLAYER_CHARACTERS = ["game", "sloan", "arana", "spider"]
+PLAYER_CHARACTERS = ["game", "sloan", "arana", "cathy", "spider"]
 # Arana is Spider (Spanish; user, 18 Dec): the boss's model (spiderGirl, beings_player_arana, unused). The game's own
 # "Spider" skin (spider, beings_player_spider, cheat16) is a male henchman (user, 18 Dec 17:50), one of her gang.
-PLAYER_CHARACTER_LABELS = ["Game's choice", "Sloan", "Spider (Araña)", "Spider's henchman"]
+# Arana and Cathy borrow player_spider's unit with their own models (src/player_character.cpp, 18 Dec 18:10).
+PLAYER_CHARACTER_LABELS = ["Game's choice", "Sloan", "Spider (Araña)", "Cathy", "Spider's henchman"]
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
@@ -2228,9 +2229,9 @@ class SettingsView(tk.Frame):
                      "pause menu's Gameplay Enhancements. Not saved to your profile: off again, they're locked again.")
         self._section(page, "Play as")
         self._choice(page, "player_character", "Character", PLAYER_CHARACTERS, PLAYER_CHARACTER_LABELS,
-                     desc="Every level starts as this character, whatever the game's own character choice. Sloan "
-                          "and Spider (Araña) are playable characters left unused in the game's files. From the next "
-                          "level or checkpoint load.", listed=True)
+                     desc="Every level starts as this character, whatever the game's own character choice. Sloan, "
+                          "Spider (Araña) and Cathy are characters from the game's files it never lets you play. From "
+                          "the next level or checkpoint load.", listed=True)
         self._section(page, "Always on")
         for key, (name, desc) in CHEATS.items():
             self._toggle(page, key, name, desc)

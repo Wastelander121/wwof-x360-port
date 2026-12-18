@@ -16,6 +16,14 @@
 // characters). It isn't in Lua's string table, which only matters to Lua comparing it with another string: the engine
 // reads its characters.
 
+// Arana / Cathy (18 Dec 18:10): player_arana isn't in the unit database (compiled\x360\index.bdb has no player_arana
+// or beings_player_arana: World's unit lookup found nothing and the spawn crashed), and Cathy has no player unit. Both
+// spawn player_spider (in the database; the henchman skin) with its model swapped while the game reads its unit file
+// from quick.bundle: sub_829D83C8 (file object r3 (handle @40), buffer r4, size r5, offset r6) is the game's one
+// NtReadFile caller for its data; after a read from quick.bundle, `<model file="beings_player_spider"/>` in the
+// player_spider unit becomes `<model file="beings_spiderGirl"/>` (the boss's object, spider02_* textures) or
+// `<model file="beings_khaty"/>`, padded with spaces to the same length. Both objects are in the database.
+
 #include "generated/default/wwof_pch.h"
 
 #include "player_character.h"
@@ -25,12 +33,20 @@
 #include <cstring>
 #include <map>
 #include <string>
+#include <string_view>
 
 #include <rex/cvar.h>
+#include <rex/hook.h>
 #include <rex/logging.h>
+#include <rex/ppc/context.h>
+#include <rex/system/kernel_state.h>
+#include <rex/system/xfile.h>
 
 REXCVAR_DEFINE_STRING(player_character, "game", "Gameplay",
-                      "Play as: game (the game's choice, its character cheats included), sloan, arana or spider");
+                      "Play as: game (the game's choice, its character cheats included), sloan, arana, cathy or "
+                      "spider (Spider's henchman)");
+
+REX_EXTERN(__imp__sub_829D83C8);
 
 namespace wwof::player_character {
 
@@ -39,7 +55,29 @@ namespace {
 constexpr uint32_t kLOADK = 1, kRETURN = 30;
 
 const std::map<std::string, std::string> kUnits = {
-    {"sloan", "player_sloan"}, {"arana", "player_arana"}, {"spider", "player_spider"}};
+    {"sloan", "player_sloan"}, {"arana", "player_spider"}, {"cathy", "player_spider"}, {"spider", "player_spider"}};
+// The object player_spider's unit file loads instead of its own, for the choices that borrow it.
+const std::map<std::string, std::string> kModels = {{"arana", "beings_spiderGirl"}, {"cathy", "beings_khaty"}};
+
+// player_spider's unit file as read from quick.bundle: its model swapped for `object` (same length, spaces after).
+void SwapModel(uint8_t* data, uint32_t size, const std::string& object) {
+  static const std::string unit = "name=\"player_spider\"";
+  static const std::string model = "<model file=\"beings_player_spider\"/>";
+  const std::string with = "<model file=\"" + object + "\"/>";
+  if (with.size() > model.size()) return;
+  const std::string_view text(reinterpret_cast<const char*>(data), size);
+  for (size_t at = text.find(unit); at != std::string_view::npos; at = text.find(unit, at + 1)) {
+    const size_t m = text.find(model, at);
+    if (m == std::string_view::npos || m - at > 400) continue;
+    std::memcpy(data + m, with.data(), with.size());
+    std::memset(data + m + with.size(), ' ', model.size() - with.size());
+    static bool told = false;
+    if (!told) {
+      told = true;
+      REXLOG_INFO("player_character: player_spider's unit loads {}", object);
+    }
+  }
+}
 
 int ConstantIndex(const wwof::lua::Proto& p, const char* text) {
   for (uint32_t i = 0; i < p.sizek(); ++i)
@@ -103,3 +141,17 @@ void PatchLoaded(uint32_t main_proto) {
 }
 
 }  // namespace wwof::player_character
+
+// The game's file reads (see the top): player_spider's model swapped when a choice borrows that unit.
+REX_HOOK_RAW(sub_829D83C8) {
+  const uint32_t file = ctx.r3.u32, buffer = ctx.r4.u32, size = ctx.r5.u32;
+  __imp__sub_829D83C8(ctx, base);
+  if (ctx.r3.u32 != 0 || size < 64) return;  // NTSTATUS: 0 = read
+  static const std::string choice = REXCVAR_GET(player_character);
+  const auto model = wwof::player_character::kModels.find(choice);
+  if (model == wwof::player_character::kModels.end()) return;
+  const uint32_t handle = *wwof::lua::Mem()->TranslateVirtual<const uint32_t*>(file + 40);
+  auto object = REX_KERNEL_OBJECTS()->LookupObject<rex::system::XFile>(__builtin_bswap32(handle));
+  if (!object || !object->path().ends_with("quick.bundle")) return;
+  wwof::player_character::SwapModel(wwof::lua::Mem()->TranslateVirtual<uint8_t*>(buffer), size, model->second);
+}
