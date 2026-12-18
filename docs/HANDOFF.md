@@ -33,7 +33,7 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
-### Tester videos (18 Dec 18:38; 0.1.4, RTX 5080, 4K, render scale 3, full_res_lighting on; not reproduced yet)
+### Tester videos (18 Dec 18:38; mission 2, 02_RES levels (user 18:48); 0.1.4, RTX 5080, 4K, render scale 3, full_res_lighting on; not reproduced yet)
 
 - **Smoke as flat squares** (YouTube IFSiCcIo3Eg, 5 s, town level by daylight): about once a second, pale
   see-through squares rise, rotate and grow above a roof beam: smoke/dust particles drawn without their soft texture
