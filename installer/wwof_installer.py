@@ -23,6 +23,7 @@ import json
 import os
 import queue
 import re
+import filecmp
 import shutil
 import stat
 import struct
@@ -985,11 +986,17 @@ class Installer:
         if not src.exists():
             raise InstallError(tr("Installer is missing its project files (payload). Re-download the installer."))
         self.project.mkdir(parents=True, exist_ok=True)
+        # A changed file is copied with the time of the copy, not its own (shutil.copy2 kept it): a source edited
+        # before the last build was older than its compiled object, so the build skipped it and the game kept the old
+        # code (18 Dec: skip_intro.cpp's new hook calls never got into wwof.exe). Unchanged files are left alone, so
+        # they aren't rebuilt.
         for item in src.rglob("*"):
             if item.is_file():
                 dst = self.project / item.relative_to(src)
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(item, dst)
+                if dst.is_file() and filecmp.cmp(item, dst, shallow=False):
+                    continue
+                shutil.copyfile(item, dst)
         # Point the manifest at the extracted game.
         man = self.project / "wwof_manifest.toml"
         text = man.read_text(encoding="utf-8")
