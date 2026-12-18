@@ -33,7 +33,23 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
-### Unused character skins (Sloan, Cathy, Spider; 18 Dec, player request via user; research only)
+### Unused characters: --player_character (18 Dec 17:xx; written, not built or run)
+
+tools/bundle_scan.py (user ran it on the PC; quick.bundle starts "BNDL", version 2, a 0x110988-byte name tree: 01 01
+dir-name, 02 <u64 offset> <u32 size> 01 file-name, 03 end of dir) found **complete, unused player units in
+quick.bundle**: `player_sloan` (beings_player_sloan) and `player_arana` (Arana, the Spider boss; beings_player_arana),
+unit XML in plain text, identical in setup to player_russian etc. (player_machine, PlayerData/Damage/Suit, Wesley's
+sounds and weapon bones). Models sloan.diesel, spider.diesel (a male Spider), spiderGirl.diesel, khaty.diesel are all in
+quick.bundle. **No player unit for Cathy (khaty)**: only the NPC (beings_khaty, CH_Khaty, khaty anims). Adding her
+needs a new unit (e.g. intercept the bundle read of an unused unit's XML and point its model at beings_khaty), not done.
+src/player_character.cpp: in managers\ScriptElements.lua's get_character_unit_name (main/1; constants play_with_wesley
++ wesleyKillerBody), instructions 0-1 become LOADK r2 K[slot]; RETURN r2 2, slot = the 'player_swatleaderFEAR'
+constant, repointed at a TString made with SystemHeapAlloc (tt 4, marked 0x20 FIXEDBIT, Lua hash, length, chars; not
+in the string table). Values sloan / arana / spider. Launcher: Cheats > Play as > Character (Game's choice, Sloan,
+Araña, Spider; dropdown), 5 languages; docs/SWITCHES.md. Test: log line "player_character: every level spawns
+player_sloan"; check death, close combat, cutscenes.
+
+### Unused character skins (Sloan, Cathy, Spider; 18 Dec, player request via user; research, superseded above)
 
 Request: add the allegedly cancelled DLC skins as new character entries (a 2013 PC mod, ModDB "Wanted Model
 Replacement", swapped them over existing player models with the GRAW bundle extractor; it crashed on player death).

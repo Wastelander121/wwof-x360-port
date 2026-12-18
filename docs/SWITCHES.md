@@ -32,6 +32,7 @@ starts the game). **L** = the launcher already sets it.
 | `cheat_one_shot_one_kill` | `false` | L | Gameplay Enhancement One Shot One Kill always on (achievements are disabled while on) |
 | `cheat_unlock_all` | `false` | L | Every Gameplay Enhancement unlocked in the game's menus (characters, game modes, Cinematic Mode, the pause menu's), as if every code were entered; not saved to the profile |
 | `combat_music` | `true` | L | The level's combat music during fights (false: the level's exploration music keeps playing) |
+| `player_character` | `game` | L | Play as: `game` (the game's choice), `sloan`, `arana` (unused player units) or `spider` |
 | `discord_presence` | `true` | L | Show the act you're playing on your Discord profile while Discord is running |
 | `discord_app_id` | `"1581953394128592898"` |  | The Discord application the activity is shown as (its Application ID); empty: no activity |
 | `pad_prompts` | `"auto"` | L | Button prompts: auto (PlayStation buttons with a PlayStation pad, keys with keyboard and mouse), xbox,  playstation, keyboard |

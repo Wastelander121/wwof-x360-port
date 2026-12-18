@@ -36,6 +36,7 @@ set(WWOF_SOURCES
     src/script_dump.cpp
     src/cheats.cpp
     src/combat_music.cpp
+    src/player_character.cpp
 )
 
 if(WIN32)

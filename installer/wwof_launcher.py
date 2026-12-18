@@ -344,6 +344,11 @@ CHEATS = {
                                                            "bullet time as much as you like."),
     "cheat_one_shot_one_kill": ("One Shot One Kill", "Any shot that hits an enemy kills them."),
 }
+# Play as (Cheats tab; player request via the user, 18 Dec; src/player_character.cpp --player_character): the player
+# units quick.bundle has that the game never picks (Sloan, Arana), and Spider (cheat16 in the game). Game's choice:
+# the game's own (its character enhancements included).
+PLAYER_CHARACTERS = ["game", "sloan", "arana", "spider"]
+PLAYER_CHARACTER_LABELS = ["Game's choice", "Sloan", "Araña", "Spider"]
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
@@ -407,6 +412,7 @@ DEFAULTS = {
     "cheat_unlimited_adrenaline": False,
     "cheat_one_shot_one_kill": False,
     "cheat_unlock_all": False,  # every enhancement unlocked in the game's menus (14 Dec 21:16)
+    "player_character": "game",  # src/player_character.cpp, a PLAYER_CHARACTERS value (18 Dec)
     "skip_intro": "off",  # src/skip_intro.cpp: the four logo videos at start-up (11 Dec)
     "fov": "1.0",         # src/fov.cpp: field of view multiplier, a FOV_SCALES value
     "aim_zoom": "1.0",    # src/fov.cpp: aiming zoom kept, an AIM_ZOOMS value
@@ -872,6 +878,7 @@ def game_cvars(s, screen=None) -> dict:
     c["discord_presence"] = bool(s.get("discord_presence", True))
     for key in list(CHEATS) + ["cheat_unlock_all"]:
         c[key] = bool(s.get(key, False))
+    c["player_character"] = s.get("player_character") if s.get("player_character") in PLAYER_CHARACTERS else "game"
     counter = s.get("fps_counter", "Off")
     c["show_fps"] = counter != "Off"
     c["show_fps_detail"] = counter.startswith("Detailed")
@@ -1039,6 +1046,7 @@ LAUNCHER_CVARS = {
     "cheat_unlimited_adrenaline": ("cheat_unlimited_adrenaline",),
     "cheat_one_shot_one_kill": ("cheat_one_shot_one_kill",),
     "cheat_unlock_all": ("cheat_unlock_all",),
+    "player_character": ("player_character",),
     "fov": ("fov_scale",),
     "aim_zoom": ("aim_zoom",),
     "full_res_lighting": ("full_res_lighting",),
@@ -2214,6 +2222,11 @@ class SettingsView(tk.Frame):
                      "As if every code were entered and every enhancement earned: the characters and the special "
                      "suit, Headshot, Close Combat and Time Attack (Start New Game), Cinematic Mode (Options) and the "
                      "pause menu's Gameplay Enhancements. Not saved to your profile: off again, they're locked again.")
+        self._section(page, "Play as")
+        self._choice(page, "player_character", "Character", PLAYER_CHARACTERS, PLAYER_CHARACTER_LABELS,
+                     desc="Every level starts as this character, whatever the game's own character choice. Sloan "
+                          "and Araña are playable characters left unused in the game's files. From the next level or "
+                          "checkpoint load.", listed=True)
         self._section(page, "Always on")
         for key, (name, desc) in CHEATS.items():
             self._toggle(page, key, name, desc)
