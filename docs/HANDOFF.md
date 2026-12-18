@@ -33,6 +33,15 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Spider (Arana) cause found (18 Dec 18:04): player_arana isn't in the unit database
+
+The lookup guard (built twice; the first version's address check skipped every lookup and broke the level) named the
+miss: 'player_arana' (id 003402BB: a fresh id, where database names have small ones like 0x196BF) isn't in the table
+at [world+1300]+44 that World's unit calls (Lua binding sub_824C9D90) look up; the spawn then crashed (write 0x1F8 in
+sub_82496B18 from sub_824C9F40). The units come from compiled\x360\index.bdb (1.3 MB in quick.bundle), which has
+no entry for player_arana. Guard removed again (src/unit_lookup_guard.cpp, 8691b1e and before, in git history).
+Next: read index.bdb (user extracting it) for player_sloan / player_arana / beings_player_arana / spiderGirl entries.
+
 ### Play as results (18 Dec 17:44, user) and the lookup guard (written, not built)
 
 **Sloan works.** Spider's henchman (player_spider, model `spider`: the game's cheat16 "Spider" skin) is a male

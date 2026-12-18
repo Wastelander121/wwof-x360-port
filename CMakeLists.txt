@@ -37,7 +37,6 @@ set(WWOF_SOURCES
     src/cheats.cpp
     src/combat_music.cpp
     src/player_character.cpp
-    src/unit_lookup_guard.cpp
 )
 
 if(WIN32)
