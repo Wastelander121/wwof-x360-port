@@ -33,6 +33,17 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Test 20 Dec 08:23-08:32 (wf47 / wwof12 build 08:21): slow-mo music stays, cutscene fine this time
+
+- MusicPlayer:set_mode patch loaded ("combat_music: off in MusicPlayer:set_mode") yet the slow-motion sequence's
+  action music still played: it isn't a mode change. Likely a sequence song started on its own (db\song\i\int_seq_1-4:
+  one mode "normal", 30 s of music_int_seq_N), or a sound cue outside the music system. Not chased further yet.
+- SWAT Leader cutscene played fine (08:30:25; planes physical 0x1445E000-0x14650000); no 0312 line for them. 0312 logged
+  stale resolve images being fetched: 1E291000 (menu video image, 675 frames), 1BA3F000, 1C102000, **14B59000
+  (1280x720, 13234 frames)** in the cutscene memory region, 1C1EF000 / 1C16F000 / 1BD2C000 / 15795000 (42721-56964
+  frames, at exit). The garbled runs depend on where the planes land: still the stale-resolve-at-plane-address theory,
+  not confirmed (no garbled run with 0312 yet).
+
 ### Native 0312: stale resolve image fetch log (20 Dec 08:10; OWN_PATCHES wf47, SDK bundle wwof12; not built)
 
 Diagnostic for the garbled in-level Bink cutscenes (second run 08:01:43: planes again in physical 0x142xxxxx-0x144xxxxx,
