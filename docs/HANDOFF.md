@@ -40,7 +40,10 @@ black, look at what its background samples (draw trace while paused).
   play the same section of music_track24 (38-319 s) for "navigation" and "battle"; only navigation_calm (4-23 s)
   differs. The patch turns battle into navigation, so level 1 still plays it. Mission 2's song
   (02_mountain_village_rescue_the_immo000) has three distinct sections. 45 songs in quick.bundle (db\song\); asked
-  the user to extract them all to choose: battle -> navigation_calm everywhere, or only where navigation == battle.
+  the user to extract them all. All 45: 9 have navigation == battle (level 1's two; single-track songs;
+  catacombs). **User chose calm music only** (74f4246, not built): with combat_music off, PlayerMusic main/16's LOADKs of
+  battle AND navigation load navigation_calm. The other option (rewrite only level 1's songs) needs a hook on the
+  game's zlib: those songs load from the level's LinearFile, so the read filter sees compressed bytes.
 - **Cutscene after the SWAT Leader plays as garbage** (YouTube 1Eebw7OAacY, 59 s 4K): a Bink video; coloured
   blocks and grey bars, subtitles and "Press B to skip" drawn fine. Level 2's intro video played fine. Same look as
   the attract-mode garbage (12 Dec). No bink lines in the log (bink_trace off). Next: reproduce with
