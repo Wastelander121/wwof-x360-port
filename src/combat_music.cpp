@@ -28,6 +28,18 @@
 // interns, returning the existing string), chars in a SystemHeapAlloc buffer. Lua 5.1 EQ: jump by the next JMP's sBx
 // when (equal == A), then skip that JMP.
 
+// 20 Dec 08:34 (user: make the slow-motion sequence's music part of the setting): those sequences' music is its own
+// song, started by a ScriptPlayMusic element in the level (01_APT_C play_music_002: music = "int_seq_1"; int_seq_2-4
+// in 03_DCF_B, 04_AIR_C, 06_CF_C): db\song\i\int_seq_N, one mode, 30 s of music_int_seq_N. With combat music off,
+// ScriptPlayMusic:on_executed (ScriptElements.lua main/116) skips songs from "int_seq_1" to "int_seq_4" (a string
+// range: Lua's < compares contents), so the level's own song plays on. In place of its cat_print debug line
+// (instructions 22-28, a print to a disabled category):
+//     22 GETTABLE r3 r0 K"_values"; 23 GETTABLE r3 r3 K"music"
+//     24 LT 1 r3 K"int_seq_1"; 25 JMP ->29        (below the range: play as usual)
+//     26 LT 1 K"int_seq_4" r3; 27 JMP ->29        (above it: play as usual)
+//     28 JMP ->53                                  (in it: skip, as for music = "none")
+// with the debug line's 'sound' and message constants repointed at "int_seq_1" / "int_seq_4".
+
 #include "generated/default/wwof_pch.h"
 
 #include "combat_music.h"
@@ -84,6 +96,35 @@ uint32_t Intern(uint32_t L, const char* text, PPCContext& ctx, uint8_t* base) {
   return ts;
 }
 
+constexpr uint32_t kGETTABLE = 6, kLT = 24;
+
+uint32_t GetTable(uint32_t a, uint32_t b, uint32_t k) { return kGETTABLE | (a << 6) | ((0x100u | k) << 14) | (b << 23); }
+// LT A RK(B) RK(C): b_k / c_k say whether B / C are constants.
+uint32_t Lt(uint32_t a, uint32_t b, bool b_k, uint32_t c, bool c_k) {
+  return kLT | (a << 6) | (((c_k ? 0x100u : 0u) | c) << 14) | (((b_k ? 0x100u : 0u) | b) << 23);
+}
+
+// ScriptPlayMusic:on_executed (see the top): the sequence songs int_seq_1-4 skipped. True when changed.
+bool PatchPlayMusic(const wwof::lua::Proto& p, uint32_t L, PPCContext& ctx, uint8_t* base) {
+  const int k_values = ConstantIndex(p, "_values"), k_music = ConstantIndex(p, "music");
+  const int k_lo = ConstantIndex(p, "sound"), k_hi = ConstantIndex(p, "[PlayerMusic][ScriptPlayMusic:on_executed] ");
+  if (k_values < 0 || k_music < 0 || k_lo < 0 || k_hi < 0 || p.sizecode() < 54) return false;
+  for (int k : {k_values, k_music, k_lo, k_hi})
+    if (k > 255) return false;
+  static const uint32_t kOps[] = {5, 1, 1, 6, 6, 21, 28};  // 22-28: the cat_print call
+  for (uint32_t i = 0; i < 7; ++i)
+    if (wwof::lua::Op(p.instruction(22 + i)) != kOps[i]) return false;
+  if (wwof::lua::Op(p.instruction(53)) != 2) return false;  // LOADBOOL r2 false: "no error", then return
+  const uint32_t lo = Intern(L, "int_seq_1", ctx, base), hi = Intern(L, "int_seq_4", ctx, base);
+  if (!lo || !hi) return false;
+  wwof::lua::Store32(p.k() + 8 * uint32_t(k_lo), lo);
+  wwof::lua::Store32(p.k() + 8 * uint32_t(k_hi), hi);
+  const uint32_t code[] = {GetTable(3, 0, k_values), GetTable(3, 3, k_music), Lt(1, 3, false, k_lo, true), Jmp(3),
+                           Lt(1, k_hi, true, 3, false), Jmp(1), Jmp(53 - 29)};
+  for (uint32_t i = 0; i < 7; ++i) p.set_instruction(22 + i, code[i]);
+  return true;
+}
+
 // MusicPlayer:set_mode (see the top): battle and navigation become navigation_calm. True when changed.
 bool PatchSetMode(const wwof::lua::Proto& p, uint32_t L, PPCContext& ctx, uint8_t* base) {
   const int slot_log = ConstantIndex(p, "_log"), slot_name = ConstantIndex(p, "set_mode");
@@ -122,6 +163,19 @@ void PatchLoaded(uint32_t main_proto, uint32_t L, PPCContext& ctx, uint8_t* base
       REXLOG_INFO("combat_music: off in MusicPlayer:set_mode (battle and navigation play navigation_calm)");
     else
       REXLOG_WARN("combat_music: MusicPlayer:set_mode isn't as expected; scripted combat music stays");
+    return;
+  }
+  if (main.source().ends_with("\\ScriptElements.lua")) {
+    bool done = false;
+    wwof::lua::ForEach(main_proto, [&](const wwof::lua::Proto& p) {
+      if (!done && ConstantIndex(p, "play_nice") >= 0 && ConstantIndex(p, "stop_nice") >= 0 &&
+          ConstantIndex(p, "[PlayerMusic][ScriptPlayMusic:on_executed] ") >= 0)
+        done = PatchPlayMusic(p, L, ctx, base);
+    });
+    if (done)
+      REXLOG_INFO("combat_music: off for the slow-motion sequences (their songs int_seq_1-4 aren't started)");
+    else
+      REXLOG_WARN("combat_music: ScriptPlayMusic isn't as expected; the slow-motion sequences keep their music");
     return;
   }
   if (main.source().find("PlayerMusic") == std::string::npos) return;
