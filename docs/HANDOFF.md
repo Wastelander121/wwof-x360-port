@@ -33,6 +33,19 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Player reports on 0.1.5 (20 Dec 07:25; report zip 18 Dec 09:59, RTX 5080, 4K, combat_music = false)
+
+- **Combat music still plays in level 1's early fights, stops later.** The patch applied (log "combat_music: off" on
+  each load). Cause: level 1's songs (db\song\0\01_cross_apartment_cross_apartment.xml, ..._apartment_man_ha000)
+  play the same section of music_track24 (38-319 s) for "navigation" and "battle"; only navigation_calm (4-23 s)
+  differs. The patch turns battle into navigation, so level 1 still plays it. Mission 2's song
+  (02_mountain_village_rescue_the_immo000) has three distinct sections. 45 songs in quick.bundle (db\song\); asked
+  the user to extract them all to choose: battle -> navigation_calm everywhere, or only where navigation == battle.
+- **Cutscene after the SWAT Leader plays as garbage** (YouTube 1Eebw7OAacY, 59 s 4K): a Bink video; coloured
+  blocks and grey bars, subtitles and "Press B to skip" drawn fine. Level 2's intro video played fine. Same look as
+  the attract-mode garbage (12 Dec). No bink lines in the log (bink_trace off). Next: reproduce with
+  bink_trace = true in wwof.toml.
+
 ### Release 0.1.5 (prepared 18 Dec 19:20; **published 19:34**, user)
 
 VERSION, GAME_VERSION and CMake WWOF_RELEASE 0.1.5 (game changes: player_character, combat_music, SDK patch 0045;
