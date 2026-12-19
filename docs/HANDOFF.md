@@ -41,7 +41,7 @@ black, look at what its background samples (draw trace while paused).
   differs. The patch turns battle into navigation, so level 1 still plays it. Mission 2's song
   (02_mountain_village_rescue_the_immo000) has three distinct sections. 45 songs in quick.bundle (db\song\); asked
   the user to extract them all. All 45: 9 have navigation == battle (level 1's two; single-track songs;
-  catacombs). **User chose calm music only** (74f4246, not built): with combat_music off, PlayerMusic main/16's LOADKs of
+  catacombs). **User chose calm music only** (74f4246; **works**, user 20 Dec 07:39: calm music in level 1's fights): with combat_music off, PlayerMusic main/16's LOADKs of
   battle AND navigation load navigation_calm. The other option (rewrite only level 1's songs) needs a hook on the
   game's zlib: those songs load from the level's LinearFile, so the read filter sees compressed bytes.
 - **Cutscene after the SWAT Leader plays as garbage** (YouTube 1Eebw7OAacY, 59 s 4K): a Bink video; coloured
