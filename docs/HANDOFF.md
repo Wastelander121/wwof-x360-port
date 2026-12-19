@@ -58,8 +58,18 @@ started with play_nice (not a mode change), this doesn't reach it.
   game's zlib: those songs load from the level's LinearFile, so the read filter sees compressed bytes.
 - **Cutscene after the SWAT Leader plays as garbage** (YouTube 1Eebw7OAacY, 59 s 4K): a Bink video; coloured
   blocks and grey bars, subtitles and "Press B to skip" drawn fine. Level 2's intro video played fine. Same look as
-  the attract-mode garbage (12 Dec). No bink lines in the log (bink_trace off). Next: reproduce with
-  bink_trace = true in wwof.toml.
+  the attract-mode garbage (12 Dec).
+  **bink_trace run (user, 20 Dec 07:41-07:49, game.log on F:):** the cutscene is bink watch 17 (07:47:42, end of
+  level 1). Its six planes (1280x720 Y, 640x360 cR/cB, x2; fmt 04900002, fetch 0A000002 / 06000002 like the good
+  videos) sit in level-heap physical memory **0x142A6000-0x147AC000**, frame 0's chroma planes *above* its Y plane
+  (F440E000 Y, F47AB000 cR, F461C000 cB); the menu / loading videos that play fine use 0x1D6xxxxx-0x1E8xxxxx with
+  cR = Y-0x44000, cB = Y-0x88000. Plane hashes change every 0.5 s (the decoder writes; renderer: 633 "reloaded after
+  CPU writes" during it, 20 draws a frame), so the decode reaches memory and the renderer reloads it, yet it draws
+  garbage. Video 10 (07:41:37, in level, planes at 0x12412000-0x13259000, cR 0xE00000 above its Y): FrameNum turned
+  to 3308908538 after 5 s (Bink struct overwritten or freed). Not checked yet: what else uses 0x14xxxxxx in the level
+  (a resolve target's memory? 49 resolve targets, 327 MB; "resolve image ... kept" lines only log the first few;
+  BOTS_GFX_RESOLVE_EXACT only covers images from the last 4 frames). Next: RenderDoc capture of a cutscene frame, or
+  log texture lookups / resolve images overlapping the Bink planes when Create_Bink_textures runs (bink_trace.cpp).
 
 ### Release 0.1.5 (prepared 18 Dec 19:20; **published 19:34**, user)
 
