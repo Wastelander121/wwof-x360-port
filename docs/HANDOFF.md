@@ -33,6 +33,16 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Native 0312: stale resolve image fetch log (20 Dec 08:10; OWN_PATCHES wf47, SDK bundle wwof12; not built)
+
+Diagnostic for the garbled in-level Bink cutscenes (second run 08:01:43: planes again in physical 0x142xxxxx-0x144xxxxx,
+now laid out normally, still garbled; the layout isn't it, the level memory is). Renderer::ResolvedTexture serves a
+fetch from texture_at_ (latest resolve destination at that guest address) before guest memory; 0312 logs the first
+32 addresses served by a resolve image not resolved again for over 600 frames: "fetch at X (WxH format F) served by
+resolve image WxH vk format V resolved N frames ago". A Bink plane address there = the cutscene samples an old
+render target. Upstream rexglue-sdk has no Bink issues or PRs (searched 20 Dec). Needs tools\build_native.bat, then
+build_installer.bat, and delete the install's rexglue-sdk folder is not needed (new bundle name).
+
 ### Combat music off, part 2: MusicPlayer:set_mode (20 Dec 07:55; written, not built)
 
 User 07:49: calm music in fights now, but "action music still played during the slow motion sequence". Mode changes

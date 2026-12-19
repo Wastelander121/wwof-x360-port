@@ -1,0 +1,30 @@
+# wwof (20 Dec 2026): diagnostic for the garbled in-level Bink cutscenes (SWAT Leader end of level 1). Their planes
+# decode into level memory (physical 0x14xxxxxx); the renderer reloads them (633 reloads), yet the picture is garbage.
+# ResolvedTexture serves a fetch from texture_at_ before guest memory: log the first 32 addresses whose resolve image
+# was not resolved again for over 600 frames (fetch size and format, image size and Vulkan format, age).
+
+diff --git a/src/gfx/vk/texture.cpp b/src/gfx/vk/texture.cpp
+--- a/src/gfx/vk/texture.cpp
++++ b/src/gfx/vk/texture.cpp
+@@ -381,6 +381,21 @@
+     if (it == texture_at_.end()) return nullptr;
+     image = it->second;
+   }
++  // wwof (patch 0312): a fetch served by a resolve image not resolved again for over 600 frames (10 s at 60): the
++  // garbled in-level Bink cutscenes (SWAT Leader, 20 Dec) decode into level memory a render target may have resolved
++  // into; is the video sampling that old image instead of its decoded frames? First 32 addresses logged.
++  {
++    static std::unordered_set<uint32_t> stale_logged;
++    const auto rf = resolve_frame_.find(address);
++    const uint64_t age = rf != resolve_frame_.end() ? frame_ - rf->second : ~uint64_t(0);
++    if (age > 600 && stale_logged.size() < 32 && stale_logged.insert(address).second) {
++      REXLOG_INFO("gfx native: fetch at {:08X} ({}x{} format {}) served by resolve image {}x{} vk format {} resolved "
++                  "{} frames ago",
++                  address, uint32_t(fetch.size_2d.width) + 1, uint32_t(fetch.size_2d.height) + 1,
++                  uint32_t(fetch.format), image->width, image->height, int(image->format),
++                  age == ~uint64_t(0) ? int64_t(-1) : int64_t(age));
++    }
++  }
+   // The fetch's size, not the resolve's pitch, is what normalized coordinates span.
+   const uint32_t width = std::min(Host(uint32_t(fetch.size_2d.width) + 1), image->width);
+   const uint32_t height = std::min(Host(uint32_t(fetch.size_2d.height) + 1), image->height);
