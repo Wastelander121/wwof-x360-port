@@ -33,7 +33,7 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
-### Combat music off, part 3: the slow-motion sequences' songs (20 Dec 08:45; written, not built)
+### Combat music off, part 3: the slow-motion sequences' songs (20 Dec 08:45; CONFIRMED 08:52 in 5c89024)
 
 User 08:34: leave the video; make the slow-motion sequence music part of the setting. Found: level 1 part C's
 mission (01_APT_C mission.xmb) has ScriptPlayMusic play_music_002 with music = "int_seq_1" (a one-mode 30 s song,
@@ -44,6 +44,19 @@ skips songs "int_seq_1" <= music <= "int_seq_4" (LT compares string contents; co
 repointed at interned "int_seq_1" / "int_seq_4"); in range jumps to 53 (as music = "none"), so the level's song plays
 on. Checked by disassembling a patched copy (slots _values 0, music 1, sound 8, message 9). Log: "combat_music: off for
 the slow-motion sequences".
+
+**Confirmed (user 08:52, run 08:40-08:50):** "slo mo seq music stopped playing"; the log has the patch line on
+every level load. SWAT Leader cutscene still parked.
+
+### Dark patches over ceilings / upper walls in level 1 interiors (20 Dec 08:44 recordings; not fixed)
+
+User recordings (08:44:06, 08:44:28; 4K, FSR, full_res_lighting OFF): a large dark rectangle covers the ceiling and
+upper walls, appearing and vanishing as the camera turns. Log (same run): 08:42:23 fetches at 1C1EF000 (1120x640
+format 36) and 130BE000 (1120x640 format 6) served by resolve images 601 frames old (0312). Lighting-size buffers read
+from a stale resolve copy would draw an old/dark lighting rectangle: likely the same bug as the tester's one-frame
+light rectangle (mission 2, full_res_lighting ON), so the switch isn't the cause. Next: the same rooms with
+full_res_lighting on (does the size matter?), then look at how texture_at_ picks a resolve image over guest memory
+(prefer a fresh guest write / drop resolve images not re-resolved for N frames).
 
 ### Test 20 Dec 08:23-08:32 (wf47 / wwof12 build 08:21): slow-mo music stays, cutscene fine this time
 
