@@ -137,10 +137,11 @@ void PatchMotionBlur(uint32_t main_proto) {
 REX_HOOK_RAW(sub_826AC888) {
   wwof::script_dump::Dump(ctx.r4.u32, ctx.r6.u32, true);  // before our patches: the game's own bytes
   if (REXCVAR_GET(skip_intro)) PatchChunk(ctx.r4.u32);
+  const uint32_t L = ctx.r3.u32;  // the lua_State (combat_music makes strings in it)
   __imp__sub_826AC888(ctx, base);
   const uint32_t main_proto = ctx.r3.u32;  // the loaded script's main function
   if (!REXCVAR_GET(motion_blur)) PatchMotionBlur(main_proto);
   wwof::cheats::PatchLoaded(main_proto);  // Gameplay Enhancements forced on (src/cheats.cpp)
-  wwof::combat_music::PatchLoaded(main_proto);  // no combat music (src/combat_music.cpp)
+  wwof::combat_music::PatchLoaded(main_proto, L, ctx, base);  // no combat music (src/combat_music.cpp)
   wwof::player_character::PatchLoaded(main_proto);  // an unused character (src/player_character.cpp)
 }

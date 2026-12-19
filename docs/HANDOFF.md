@@ -33,6 +33,18 @@ Memory::InCommitInvalidation() during the reports (OWN_PATCHES wf42) and native 
 skips them in OnExactWrite (they still invalidate uploads and textures). Not confirmed: if the pause menu still goes
 black, look at what its background samples (draw trace while paused).
 
+### Combat music off, part 2: MusicPlayer:set_mode (20 Dec 07:55; written, not built)
+
+User 07:49: calm music in fights now, but "action music still played during the slow motion sequence". Mode changes
+also come from cinematic actions (CoreActionManager: music:player():set_mode(self.music_mode, PRIORITY_LVLDESIGN_*)),
+not only PlayerMusic. combat_music.cpp now also patches CoreMusicPlayer.lua's MusicPlayer:set_mode (main/10, found by
+_request_mode_change + _mode_change_queue; first 15 opcodes checked): instructions 0-6 map r1 battle / navigation to
+navigation_calm (EQ 0 + JMP +1 + LOADK, then JMP to 15), replacing a _log call and the name type assert; constants
+_log / set_mode / the assert message repointed at the interned strings, made with the game's luaS_newlstr
+(0x8269B588) from the undump hook (L = r3 before the call; PatchLoaded(main_proto, L, ctx, base)). Checked by
+disassembling a patched copy. Log: "combat_music: off in MusicPlayer:set_mode". If the slow-motion music is a song
+started with play_nice (not a mode change), this doesn't reach it.
+
 ### Player reports on 0.1.5 (20 Dec 07:25; report zip 18 Dec 09:59, RTX 5080, 4K, combat_music = false)
 
 - **Combat music still plays in level 1's early fights, stops later.** The patch applied (log "combat_music: off" on
