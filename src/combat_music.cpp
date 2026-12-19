@@ -7,8 +7,12 @@
 //     mode = "navigation_calm"; if enemies in combat > 0 then mode = "battle"
 //     elseif enemies near and distracted > 0 then mode = "navigation" end
 //     if mode ~= current then managers.music2:set_mode(mode) end
-// With --combat_music=false its LOADK of "battle" loads "navigation" instead, so a fight keeps the level's tense
-// exploration music and the combat track never starts. Changed in the loaded function (after luaU_undump, skip_intro's
+// With --combat_music=false its LOADKs of "battle" and "navigation" both load "navigation_calm", so the level's calm
+// exploration music plays on. (Until 20 Dec only battle -> navigation: but some songs play the combat section for
+// navigation too, e.g. level 1's 01_cross_apartment_cross_apartment / _apartment_man_ha000 (navigation and battle
+// both music_track24 from 37.5 s; 9 of 45 songs have navigation == battle), so level 1's early fights kept it.
+// Player report 20 Dec; user chose calm music only over rewriting those songs, which load compressed from the
+// level's LinearFile.) Changed in the loaded function (after luaU_undump, skip_intro's
 // hook; src/lua_proto.h), found by its constants ('battle', 'navigation', 'set_mode') in a script named PlayerMusic.
 // PlayerMusic's older change_state / _combat_music ("action") path isn't called by anything (14 Dec scripts).
 
@@ -47,17 +51,21 @@ void PatchLoaded(uint32_t main_proto) {
   if (!main.valid() || main.source().find("PlayerMusic") == std::string::npos) return;
   int changed = 0;
   wwof::lua::ForEach(main_proto, [&](const wwof::lua::Proto& p) {
-    const int battle = ConstantIndex(p, "battle"), calm = ConstantIndex(p, "navigation");
-    if (battle < 0 || calm < 0 || ConstantIndex(p, "set_mode") < 0) return;
+    const int battle = ConstantIndex(p, "battle"), near = ConstantIndex(p, "navigation"),
+              calm = ConstantIndex(p, "navigation_calm");
+    if (battle < 0 || near < 0 || calm < 0 || ConstantIndex(p, "set_mode") < 0) return;
     for (uint32_t i = 0; i < p.sizecode(); ++i) {
       const uint32_t ins = p.instruction(i);
-      if ((ins & 0x3f) != kLOADK || wwof::lua::Bx(ins) != uint32_t(battle)) continue;
+      if ((ins & 0x3f) != kLOADK) continue;
+      const uint32_t k = wwof::lua::Bx(ins);
+      if (k != uint32_t(battle) && k != uint32_t(near)) continue;
       p.set_instruction(i, (ins & 0x3fff) | (uint32_t(calm) << 14));
       ++changed;
     }
   });
   if (changed)
-    REXLOG_INFO("combat_music: off (fights keep the level's exploration music)");
+    REXLOG_INFO("combat_music: off (the level's calm exploration music plays through fights; {} mode(s) changed)",
+                changed);
   else
     REXLOG_WARN("combat_music: PlayerMusic's \"battle\" mode wasn't found; the combat music stays");
 }
