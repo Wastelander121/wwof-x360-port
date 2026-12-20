@@ -27,6 +27,7 @@
 
 #include "player_character.h"
 #include "lua_proto.h"
+#include "anim_retarget.h"
 
 #include <cstdint>
 #include <cstring>
@@ -236,6 +237,8 @@ void FilterRead(const std::string& path, uint64_t, uint8_t* data, uint32_t lengt
 
 void Install() {
   if (kModels.count(REXCVAR_GET(player_character))) rex::kernel::xboxkrnl::SetReadFilter(&FilterRead);
+  // Wesley's animations fitted to the female skeleton (Arana, Cathy, Caroline; src/anim_retarget.cpp).
+  wwof::anim_retarget::Install(REXCVAR_GET(player_character));
 }
 
 }  // namespace wwof::player_character
