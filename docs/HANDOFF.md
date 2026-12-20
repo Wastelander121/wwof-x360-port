@@ -72,6 +72,10 @@ Logs the first 16 refusals: "resolve to X (WxH format F) kept as its own image, 
 frames ago". Test: tools\build_native.bat, cmake --build, full_res_lighting OFF, the same level 1 rooms; expect no
 patches, those log lines, and no 0312 lines for 1120x640 addresses. May also be the mission 2 light rectangle and the
 SWAT Leader cutscene (Bink planes in level memory inside an old image's footprint).
+**Test 11:25 (build 11:24, renderer DLL 11:24, full_res_lighting OFF; user 11:27): no dark patches.** No 0312
+lines for 1120x640 addresses; no "kept as its own image" lines either (a 1.5 min run: the earlier runs hit the
+collision ~2 min in, so watch for it in longer sessions). User: shadows look the same with full_res_lighting on or
+off (expected: the shadow map's size is separate).
 
 ### Test 20 Dec 08:23-08:32 (wf47 / wwof12 build 08:21): slow-mo music stays, cutscene fine this time
 
