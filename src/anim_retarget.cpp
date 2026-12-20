@@ -205,11 +205,14 @@ const std::unordered_map<std::string_view, Bone> kBones = {
 };
 
 constexpr uint32_t kMagic = 0x0883CC85;     // .blb animation
-constexpr uint32_t kPositionTrack = 0x1DC686E0;
+constexpr uint32_t kPositionTrack = 0x1DC686E0;  // keys of 3 u16 (+ u16), a float time between keys: stride 12
+constexpr uint32_t kPositionFloat = 0x1196CFB2;  // keys of 3 floats (+ 4 bytes), a float time between: stride 20
+                                                 // (the cover "breathe" idles, 20 Dec 14:43: 0 bones fitted before)
 constexpr uint32_t kKeyPrefix = 256;        // compressed bytes hashed per animation
 
 std::atomic<bool> g_on{false};     // a female character is chosen and the list is ready
 std::unordered_map<uint64_t, std::string> g_player;  // hash of a player animation's first compressed bytes -> path
+std::unordered_map<uint64_t, std::string> g_other;   // every other .blb, for anim_retarget_log
 std::atomic<uint32_t> g_done{0}, g_seen{0};
 
 uint64_t Hash(const uint8_t* p, size_t n) {
@@ -236,7 +239,7 @@ bool LoadPlayerList(const std::filesystem::path& bundle) {
   std::vector<uint8_t> t(table_size - 16);
   if (!f.read(reinterpret_cast<char*>(t.data()), t.size())) return false;
   std::vector<std::string> dirs;
-  struct Entry { uint64_t offset; uint32_t size; std::string path; };
+  struct Entry { uint64_t offset; uint32_t size; std::string path; bool player; };
   std::vector<Entry> wanted;
   size_t i = 0;
   auto name_at = [&](size_t j, std::string& out) {
@@ -265,7 +268,11 @@ bool LoadPlayerList(const std::filesystem::path& bundle) {
       path += n;
       std::string lower = path;
       for (char& c : lower) c = char(std::tolower(uint8_t(c)));
-      if (lower.starts_with(prefix) && lower.ends_with(".blb") && size > kKeyPrefix + 8) wanted.push_back({offset, size, path.substr(prefix.size())});
+      if (!lower.ends_with(".blb") || size <= kKeyPrefix + 8) continue;
+      if (lower.starts_with(prefix))
+        wanted.push_back({offset, size, path.substr(prefix.size()), true});
+      else if (REXCVAR_GET(anim_retarget_log))  // named in the log when skipped
+        wanted.push_back({offset, size, path, false});
     } else if (tag == 3) {
       if (!dirs.empty()) dirs.pop_back();
       ++i;
@@ -277,7 +284,7 @@ bool LoadPlayerList(const std::filesystem::path& bundle) {
   for (const auto& e : wanted) {
     f.seekg(std::streamoff(e.offset));
     if (!f.read(reinterpret_cast<char*>(buf.data()), kKeyPrefix)) return false;
-    g_player.emplace(Hash(buf.data(), kKeyPrefix), e.path);
+    (e.player ? g_player : g_other).emplace(Hash(buf.data(), kKeyPrefix), e.path);
   }
   REXLOG_INFO("anim_retarget: {} player animations listed from {}", g_player.size(), bundle.string());
   return !g_player.empty();
@@ -294,7 +301,10 @@ uint32_t Retarget(uint8_t* d, uint32_t size) {
   const float hips_k = Length(hips->female) / Length(hips->wesley);
   uint32_t changed = 0;
   for (uint32_t b = 0; b < count; ++b) {
-    if (Be32(d + table + 8 * b) != kPositionTrack) continue;
+    const uint32_t type = Be32(d + table + 8 * b);
+    const bool packed = type == kPositionTrack;
+    if (!packed && type != kPositionFloat) continue;
+    const uint32_t stride = packed ? 12 : 20, value_size = packed ? 6 : 12;
     const uint32_t name = Be32(d + names + 4 * b), track = Be32(d + table + 8 * b + 4);
     if (name >= size || uint64_t(track) + 16 > size) continue;
     const char* n = reinterpret_cast<const char*>(d + name);
@@ -303,19 +313,35 @@ uint32_t Retarget(uint8_t* d, uint32_t size) {
     if (it == kBones.end()) continue;
     const Bone& bone = it->second;
     const uint32_t keys = Be32(d + track + 4);
-    if (keys == 0 || uint64_t(track) + 16 + 12ull * (keys - 1) + 6 > size) continue;
+    if (keys == 0 || uint64_t(track) + 16 + uint64_t(stride) * (keys - 1) + value_size > size) continue;
     const bool is_hips = &bone == hips;
     const float lw = Length(bone.wesley), lf = Length(bone.female);
     const float k = lw > 0.5f ? lf / lw : 1.0f;
     for (uint32_t key = 0; key < keys; ++key) {
-      uint8_t* p = d + track + 16 + 12 * key;
+      uint8_t* p = d + track + 16 + stride * key;
       for (int a = 0; a < 3; ++a) {
-        const float v = Be16(p + 2 * a) / 65535.0f * 2000.0f - 1000.0f;
+        float v;
+        if (packed) {
+          v = Be16(p + 2 * a) / 65535.0f * 2000.0f - 1000.0f;
+        } else {
+          const uint32_t bits = Be32(p + 4 * a);
+          std::memcpy(&v, &bits, 4);
+          if (v != v) continue;  // NaN: no value
+        }
         const float nv = is_hips ? v * hips_k : bone.female[a] + (v - bone.wesley[a]) * k;
-        const long q = std::lround((nv + 1000.0f) / 2000.0f * 65535.0f);
-        const uint16_t u = uint16_t(q < 0 ? 0 : q > 65535 ? 65535 : q);
-        p[2 * a] = uint8_t(u >> 8);
-        p[2 * a + 1] = uint8_t(u);
+        if (packed) {
+          const long q = std::lround((nv + 1000.0f) / 2000.0f * 65535.0f);
+          const uint16_t u = uint16_t(q < 0 ? 0 : q > 65535 ? 65535 : q);
+          p[2 * a] = uint8_t(u >> 8);
+          p[2 * a + 1] = uint8_t(u);
+        } else {
+          uint32_t bits;
+          std::memcpy(&bits, &nv, 4);
+          p[4 * a] = uint8_t(bits >> 24);
+          p[4 * a + 1] = uint8_t(bits >> 16);
+          p[4 * a + 2] = uint8_t(bits >> 8);
+          p[4 * a + 3] = uint8_t(bits);
+        }
       }
     }
     ++changed;
@@ -362,9 +388,11 @@ REX_HOOK_RAW(sub_8254C010) {
   const bool log = REXCVAR_GET(anim_retarget_log);
   const auto it = g_player.find(key);
   if (it == g_player.end()) {
-    if (log || seen <= 3)
-      REXLOG_INFO("anim_retarget: an animation that isn't the player's ({} bytes, {} bones), left as it is", dest_size,
-                  Be32(d + 20));
+    if (log || seen <= 3) {
+      const auto other = g_other.find(key);
+      REXLOG_INFO("anim_retarget: an animation that isn't the player's: {} ({} bytes, {} bones), left as it is",
+                  other != g_other.end() ? other->second : std::string("not listed"), dest_size, Be32(d + 20));
+    }
     return;
   }
   const uint32_t bones = Retarget(d, dest_size);
