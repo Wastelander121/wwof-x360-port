@@ -60,6 +60,18 @@ full_res_lighting on (does the size matter?), then look at how texture_at_ picks
 **Test 11:12 (full_res_lighting ON, user 11:14): patches gone.** Log: no stale 1120x640 / lighting-size fetches
 (only 1B837000 320x180, 1C10C000 1x1, 14951000 1280x720). So the bug needs the game's 1120x640 lighting size.
 Workaround on offer: full_res_lighting on by default.
+**Cause found (11:30) and fix written: native `0313-tiled-resolve-same-frame.patch` (SDK bundle wwof13; not built).**
+TiledResolveBase (renderer.cpp) treats a resolve as a tile of any older image of the same format and width whose
+footprint holds the destination at a 4 KB-tile multiple, and textures_ keeps every image ever made. After the level
+heap moved a lighting buffer inside an older same-size image's footprint, its resolves went into that old image at an
+offset; texture_at_ at its own address kept its first image, never resolved again (0312's ages grow without end:
+601 -> 42721 / 43201 frames at exit), and the light passes sampled it: an old (dark) lighting rectangle. 1280x720
+buffers didn't collide that way. 0313: only an image resolved earlier in the same frame (resolve_frame_ == frame_)
+takes a copy (tiles of one frame, 007's atlas, Blood Stone's strips all do); BOTS_GFX_TILED_ANY_AGE=1 = old rule.
+Logs the first 16 refusals: "resolve to X (WxH format F) kept as its own image, not a tile of BASE ... resolved N
+frames ago". Test: tools\build_native.bat, cmake --build, full_res_lighting OFF, the same level 1 rooms; expect no
+patches, those log lines, and no 0312 lines for 1120x640 addresses. May also be the mission 2 light rectangle and the
+SWAT Leader cutscene (Bink planes in level memory inside an old image's footprint).
 
 ### Test 20 Dec 08:23-08:32 (wf47 / wwof12 build 08:21): slow-mo music stays, cutscene fine this time
 

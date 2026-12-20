@@ -1,0 +1,44 @@
+# wwof (20 Dec 2026): dark patches over ceilings / upper walls in level 1 at the game's 1120x640 lighting size (gone
+# with full_res_lighting). TiledResolveBase merged a resolve into any older image of the same format and width whose
+# footprint held the destination (textures_ keeps every image ever made), so after the level heap moved a lighting
+# buffer inside an older one's footprint its resolves went into that old image at an offset and texture_at_ at its own
+# address kept an image resolved minutes earlier (0312: 1C1EF000 / 130BE000 601-43201 frames). Now only an image
+# resolved earlier in the same frame takes a copy (tiles of one frame, 007's atlas, Blood Stone's strips).
+# BOTS_GFX_TILED_ANY_AGE=1 restores the old rule. Logs the first 16 refusals.
+
+--- a/src/gfx/vk/renderer.cpp
++++ b/src/gfx/vk/renderer.cpp
+@@ -1758,6 +1758,33 @@
+     const auto [base, key_format, key_width, key_height] = key;
+     if (!image || base >= address || base >= best || key_format != format || key_width != width) continue;
+     if (key_height != height && key_height < height) continue;
++    // wwof (patch 0313): dark patches over ceilings in level 1 at the game's 1120x640 lighting size (user 20 Dec
++    // 08:44; gone with full_res_lighting). textures_ keeps every image ever resolved, so a lighting buffer the level
++    // heap had moved into the footprint of an older one of the same format and width (the G-buffer's R32F depth
++    // 1C1EF000, 130BE000) was taken as a tile of that old image: its resolves went into the old image at an offset,
++    // texture_at_ at its own address kept an image resolved 601 to 43201 frames earlier, and the light passes read
++    // that. Tiles of one tiled frame, 007's atlas copies and Blood Stone's strips all land in an image resolved
++    // earlier in the same frame: only such an image takes a copy now. BOTS_GFX_TILED_ANY_AGE=1: the old rule.
++    static const bool any_age = [] {
++      const char* v = std::getenv("BOTS_GFX_TILED_ANY_AGE");
++      return v && *v == '1';
++    }();
++    if (!any_age) {
++      const auto rf = resolve_frame_.find(base);
++      if (rf == resolve_frame_.end() || rf->second != frame_) {
++        static uint32_t refused_logged = 0;
++        const uint32_t delta_bytes = address - base;
++        if (refused_logged < 16 && delta_bytes % tile_bytes == 0 &&
++            delta_bytes / tile_bytes < tiles_x * ((key_height + 31) / 32)) {
++          ++refused_logged;
++          REXLOG_INFO("gfx native: resolve to {:08X} ({}x{} format {}) kept as its own image, not a tile of {:08X} "
++                      "({}x{}) resolved {} frames ago",
++                      address, width, height, format & 0x3F, base, key_width, key_height,
++                      rf == resolve_frame_.end() ? int64_t(-1) : int64_t(frame_ - rf->second));
++        }
++        continue;
++      }
++    }
+     const uint32_t key_tiles_y = (key_height + 31) / 32;
+     const uint32_t delta = address - base;
+     if (delta % tile_bytes || delta / tile_bytes >= tiles_x * key_tiles_y) continue;
