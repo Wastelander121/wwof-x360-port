@@ -57,6 +57,9 @@ from a stale resolve copy would draw an old/dark lighting rectangle: likely the 
 light rectangle (mission 2, full_res_lighting ON), so the switch isn't the cause. Next: the same rooms with
 full_res_lighting on (does the size matter?), then look at how texture_at_ picks a resolve image over guest memory
 (prefer a fresh guest write / drop resolve images not re-resolved for N frames).
+**Test 11:12 (full_res_lighting ON, user 11:14): patches gone.** Log: no stale 1120x640 / lighting-size fetches
+(only 1B837000 320x180, 1C10C000 1x1, 14951000 1280x720). So the bug needs the game's 1120x640 lighting size.
+Workaround on offer: full_res_lighting on by default.
 
 ### Test 20 Dec 08:23-08:32 (wf47 / wwof12 build 08:21): slow-mo music stays, cutscene fine this time
 
