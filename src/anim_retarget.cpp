@@ -49,6 +49,8 @@
 
 REXCVAR_DEFINE_BOOL(anim_retarget, true, "Gameplay",
                     "Fit Wesley's animations to the female skeleton when playing as Arana, Cathy or Caroline");
+REXCVAR_DEFINE_BOOL(anim_retarget_log, false, "Debug",
+                    "Log every animation the game decompresses with anim_retarget on: fitted (by name) or not");
 
 REX_EXTERN(__imp__sub_8254C010);
 
@@ -207,7 +209,7 @@ constexpr uint32_t kPositionTrack = 0x1DC686E0;
 constexpr uint32_t kKeyPrefix = 256;        // compressed bytes hashed per animation
 
 std::atomic<bool> g_on{false};     // a female character is chosen and the list is ready
-std::unordered_set<uint64_t> g_player;  // hashes of the player animations' first compressed bytes
+std::unordered_map<uint64_t, std::string> g_player;  // hash of a player animation's first compressed bytes -> path
 std::atomic<uint32_t> g_done{0}, g_seen{0};
 
 uint64_t Hash(const uint8_t* p, size_t n) {
@@ -234,7 +236,7 @@ bool LoadPlayerList(const std::filesystem::path& bundle) {
   std::vector<uint8_t> t(table_size - 16);
   if (!f.read(reinterpret_cast<char*>(t.data()), t.size())) return false;
   std::vector<std::string> dirs;
-  struct Entry { uint64_t offset; uint32_t size; };
+  struct Entry { uint64_t offset; uint32_t size; std::string path; };
   std::vector<Entry> wanted;
   size_t i = 0;
   auto name_at = [&](size_t j, std::string& out) {
@@ -263,7 +265,7 @@ bool LoadPlayerList(const std::filesystem::path& bundle) {
       path += n;
       std::string lower = path;
       for (char& c : lower) c = char(std::tolower(uint8_t(c)));
-      if (lower.starts_with(prefix) && lower.ends_with(".blb") && size > kKeyPrefix + 8) wanted.push_back({offset, size});
+      if (lower.starts_with(prefix) && lower.ends_with(".blb") && size > kKeyPrefix + 8) wanted.push_back({offset, size, path.substr(prefix.size())});
     } else if (tag == 3) {
       if (!dirs.empty()) dirs.pop_back();
       ++i;
@@ -275,7 +277,7 @@ bool LoadPlayerList(const std::filesystem::path& bundle) {
   for (const auto& e : wanted) {
     f.seekg(std::streamoff(e.offset));
     if (!f.read(reinterpret_cast<char*>(buf.data()), kKeyPrefix)) return false;
-    g_player.insert(Hash(buf.data(), kKeyPrefix));
+    g_player.emplace(Hash(buf.data(), kKeyPrefix), e.path);
   }
   REXLOG_INFO("anim_retarget: {} player animations listed from {}", g_player.size(), bundle.string());
   return !g_player.empty();
@@ -357,12 +359,17 @@ REX_HOOK_RAW(sub_8254C010) {
   uint8_t* d = base + dest;
   if (Be32(d) != kMagic) return;
   const uint32_t seen = ++g_seen;
-  if (!g_player.count(key)) {
-    if (seen <= 3) REXLOG_INFO("anim_retarget: an animation that isn't the player's ({} bytes), left as it is", dest_size);
+  const bool log = REXCVAR_GET(anim_retarget_log);
+  const auto it = g_player.find(key);
+  if (it == g_player.end()) {
+    if (log || seen <= 3)
+      REXLOG_INFO("anim_retarget: an animation that isn't the player's ({} bytes, {} bones), left as it is", dest_size,
+                  Be32(d + 20));
     return;
   }
   const uint32_t bones = Retarget(d, dest_size);
   const uint32_t done = ++g_done;
-  if (done <= 3 || done % 200 == 0)
-    REXLOG_INFO("anim_retarget: player animation {} fitted ({} bones, {} bytes)", done, bones, dest_size);
+  if (log || done <= 3 || done % 200 == 0)
+    REXLOG_INFO("anim_retarget: player animation {} fitted: {} ({} bones, {} bytes)", done, it->second, bones,
+                dest_size);
 }

@@ -227,11 +227,32 @@ namespace wwof::player_character {
 // guest read wrapper sub_829D83C8 doesn't see every read: the bundle is also read through a stored pointer to the
 // NtReadFile thunk, 0x82D63DC8; 18 Dec 18:13 the swap never ran from there.)
 namespace {
+// Cathy's model (db\model\k\khaty.diesel) has a material with no name in the body mesh's material group (head,
+// "", body, legs); no material config has it, so that part (her eyes and mouth) drew black outside her head (user
+// screenshot, 20 Dec 13:06; with the animation fix on or off). Its id in the group becomes khaty_head_mat's, the
+// material the eyes mesh uses too: the group's count and four ids, little-endian, the second id replaced.
+constexpr uint32_t kKhatyGroup[5] = {4, 0x015A0AA4, 0x015A0B84, 0x015A0C64, 0x015A0D44};
+constexpr uint32_t kKhatyHeadMat = 0x015A0AA4;
+
+void FixKhatyMaterial(uint8_t* data, uint32_t length) {
+  const std::string_view text(reinterpret_cast<const char*>(data), length);
+  const std::string_view pattern(reinterpret_cast<const char*>(kKhatyGroup), sizeof(kKhatyGroup));
+  const size_t at = text.find(pattern);
+  if (at == std::string_view::npos) return;
+  std::memcpy(data + at + 8, &kKhatyHeadMat, 4);
+  static bool told = false;
+  if (!told) {
+    told = true;
+    REXLOG_INFO("player_character: khaty.diesel's unnamed material now uses khaty_head_mat");
+  }
+}
+
 void FilterRead(const std::string& path, uint64_t, uint8_t* data, uint32_t length) {
   static const std::string choice = REXCVAR_GET(player_character);
   const auto model = kModels.find(choice);
   if (model == kModels.end() || length < 64 || !path.ends_with("quick.bundle")) return;
   RewriteObject(data, length, model->second);
+  if (choice == "cathy") FixKhatyMaterial(data, length);
 }
 }  // namespace
 
