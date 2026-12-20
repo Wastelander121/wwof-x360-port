@@ -50,7 +50,7 @@ namespace {
 constexpr uint32_t kLOADK = 1, kRETURN = 30;
 
 const std::map<std::string, std::string> kUnits = {
-    {"sloan", "player_sloan"}, {"janice", "player_janice"}, {"arana", "player_spider"}, {"cathy", "player_spider"}, {"spider", "player_spider"} };
+    {"sloan", "player_sloan"}, { "janice", "player_janice" }, {"airplanebodyguard", "player_bodyguard"}, {"brummel", "player_brummel"}, { "immortalbandaged", "player_immortal" }, {"cross", "cross"}, {"crossKillerSuit", "crossKillerSuit"}, {"wesley", "player"}, {"wesleyKillerBody", "wesleyKillerBody"}, {"wesleyKillerSuit", "wesleyKillerSuit"}, {"russian", "player_russian"}, {"swatleader", "player_swatleader"}, {"swatleaderalt", "player_swatleaderFEAR"}, {"henchman1", "player_fastkiller"}, {"arana", "player_spider"}, {"cathy", "player_spider"}, {"spider", "player_spider"} };
 // Arana / Cathy: player_spider's object (beings_player_spider.xml) rewritten as it's read, for another model: the
 // model and material name, every spider_* part name, and the visible meshes. Everything that makes it a player
 // (animation set "wesley", group "player", Wesley's attachment points, bodies) stays: the NPC objects
