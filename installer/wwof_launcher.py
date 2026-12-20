@@ -347,11 +347,11 @@ CHEATS = {
 # Play as (Cheats tab; player request via the user, 18 Dec; src/player_character.cpp --player_character): the player
 # units quick.bundle has that the game never picks (Sloan, Arana), and Spider (cheat16 in the game). Game's choice:
 # the game's own (its character enhancements included).
-PLAYER_CHARACTERS = ["game", "cathy", "sloan", "arana", "spider"]
+PLAYER_CHARACTERS = ["game", "cathy", "janice", "sloan", "arana", "spider"]
 # Arana is Spider (Spanish; user, 18 Dec): the boss's model (spiderGirl, beings_player_arana, unused). The game's own
 # "Spider" skin (spider, beings_player_spider, cheat16) is an unused male variant based on concept art in the games files. (user, 18 Dec 17:50)
 # Arana and Cathy borrow player_spider's unit with their own models (src/player_character.cpp, 18 Dec 18:10).
-PLAYER_CHARACTER_LABELS = ["Game's choice", "Cathy", "Sloan", "Spider (Araña)", "Spider (Original)"]
+PLAYER_CHARACTER_LABELS = ["Game's choice", "Cathy", "Janice", "Sloan", "Spider (Araña)", "Spider (Original)"]
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
