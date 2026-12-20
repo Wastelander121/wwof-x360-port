@@ -347,11 +347,12 @@ CHEATS = {
 # Play as (Cheats tab; player request via the user, 18 Dec; src/player_character.cpp --player_character): the player
 # units quick.bundle has that the game never picks (Sloan, Arana), and Spider (cheat16 in the game). Game's choice:
 # the game's own (its character enhancements included).
-PLAYER_CHARACTERS = ["game", "airplanebodyguard", "brummel", "cathy", "cross", "crossKillerSuit", "immortalbandaged", "janice", "henchman1", "russian", "sloan", "arana", "spider", "swatleader", "swatleaderalt", "wesley", "wesleyKillerBody", "wesleyKillerSuit"]
+PLAYER_CHARACTERS = ["game", "cathy", "airplanebodyguard", "brummel", "caroline",  "cross", "crossKillerSuit", "immortal", "immortalbandaged", "immortalscarred", "janice", "henchman1", "pekwarski", "russian", "sloan", "arana", "spider", "swatleader", "swatleaderalt", "wesley", "wesleyKillerBody", "wesleyKillerSuit"]
 # Arana is Spider (Spanish; user, 18 Dec): the boss's model (spiderGirl, beings_player_arana, unused). The game's own
 # "Spider" skin (spider, beings_player_spider, cheat16) is an unused male variant based on concept art in the games files. (user, 18 Dec 17:50)
-# Arana and Cathy borrow player_spider's unit with their own models (src/player_character.cpp, 18 Dec 18:10).
-PLAYER_CHARACTER_LABELS = ["Game's choice", "Bodyguard (Airplane)", "Brummel", "Cathy", "Cross", "Cross (Killer Suit)", "The Immortal (Bandaged)", "Janice", "Nightmare (Red Hood)", "The Russian", "Sloan", "The Spider (Araña)", "The Spider (Original)", "SWAT Leader", "SWAT Leader (FEAR)", "Wesley (Civilian)", "Wesley (Unmasked)", "Wesley (Killer Suit)"]
+# Arana and Cathy borrow player_spider's unit with their own models (src/player_character.cpp, 18 Dec 18:10); Pekwarski
+# and Caroline borrow player_bodyguard's, and the Immortal's unmasked / scarred heads player_immortal's (20 Dec).
+PLAYER_CHARACTER_LABELS = ["Game's choice", "Alyse", "Bodyguard (Airplane)", "Brummel", "Caroline", "Cross", "Cross (Killer Suit)", "The Immortal", "The Immortal (Bandaged)", "The Immortal (Scarred)", "Janice", "Nightmare (Red Hood)", "Pekwarski", "The Russian", "Sloan", "The Spider (Araña)", "The Spider (Original)", "SWAT Leader", "SWAT Leader (FEAR)", "Wesley (Civilian)", "Wesley (Unmasked)", "Wesley (Killer Suit)"]
 KBM_KEYS = ("W A S D move, mouse looks, left button shoots, right button aims, Shift curves a bullet (hold, steer "
             "with the mouse, let go), Space or Enter jumps / confirms, E or Backspace takes cover / goes back, R "
             "reloads, Q or F picks up, Tab switches weapon, T shows objectives, Esc pauses, arrow keys move in menus.")
@@ -2230,8 +2231,8 @@ class SettingsView(tk.Frame):
         self._section(page, "Play as")
         self._choice(page, "player_character", "Character", PLAYER_CHARACTERS, PLAYER_CHARACTER_LABELS,
                      desc="Every level starts as this character, whatever the game's own character choice. Sloan, "
-                          "Spider (Araña) and Cathy are characters from the game's files it never lets you play. From "
-                          "the next level or checkpoint load.", listed=True)
+                          "Spider (Araña), Cathy, Pekwarski and Caroline are characters from the game's files it "
+                          "never lets you play. From the next level or checkpoint load.", listed=True)
         self._section(page, "Always on")
         for key, (name, desc) in CHEATS.items():
             self._toggle(page, key, name, desc)

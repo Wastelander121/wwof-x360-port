@@ -40,8 +40,8 @@
 #include <rex/logging.h>
 
 REXCVAR_DEFINE_STRING(player_character, "game", "Gameplay",
-                      "Play as: game (the game's choice, its character cheats included), sloan, arana, cathy or "
-                      "Spider (Original)");
+                      "Play as: game (the game's choice, its character cheats included), sloan, arana, cathy, "
+                      "pekwarski, caroline, immortal, immortalscarred, spider, ... (installer/wwof_launcher.py)");
 
 namespace wwof::player_character {
 
@@ -50,19 +50,52 @@ namespace {
 constexpr uint32_t kLOADK = 1, kRETURN = 30;
 
 const std::map<std::string, std::string> kUnits = {
-    {"sloan", "player_sloan"}, { "janice", "player_janice" }, {"airplanebodyguard", "player_bodyguard"}, {"brummel", "player_brummel"}, { "immortalbandaged", "player_immortal" }, {"cross", "cross"}, {"crossKillerSuit", "crossKillerSuit"}, {"wesley", "player"}, {"wesleyKillerBody", "wesleyKillerBody"}, {"wesleyKillerSuit", "wesleyKillerSuit"}, {"russian", "player_russian"}, {"swatleader", "player_swatleader"}, {"swatleaderalt", "player_swatleaderFEAR"}, {"henchman1", "player_fastkiller"}, {"arana", "player_spider"}, {"cathy", "player_spider"}, {"spider", "player_spider"} };
-// Arana / Cathy: player_spider's object (beings_player_spider.xml) rewritten as it's read, for another model: the
-// model and material name, every spider_* part name, and the visible meshes. Everything that makes it a player
-// (animation set "wesley", group "player", Wesley's attachment points, bodies) stays: the NPC objects
-// (beings_spiderGirl, beings_khaty) have their own animation set and group "enemy", and spawning player_spider with
-// one of them crashed (18 Dec 18:27). All three models have the same collision parts and wesley_*_xtr points.
+    {"sloan", "player_sloan"}, { "janice", "player_janice" }, {"airplanebodyguard", "player_bodyguard"}, {"brummel", "player_brummel"}, { "immortalbandaged", "player_immortal" }, {"cross", "cross"}, {"crossKillerSuit", "crossKillerSuit"}, {"wesley", "player"}, {"wesleyKillerBody", "wesleyKillerBody"}, {"wesleyKillerSuit", "wesleyKillerSuit"}, {"russian", "player_russian"}, {"swatleader", "player_swatleader"}, {"swatleaderalt", "player_swatleaderFEAR"}, {"henchman1", "player_fastkiller"}, {"arana", "player_spider"}, {"cathy", "player_spider"}, {"spider", "player_spider"}, {"pekwarski", "player_bodyguard"}, {"caroline", "player_bodyguard"}, {"immortal", "player_immortal"}, {"immortalscarred", "player_immortal"} };
+// Characters with no player unit of their own borrow a shipped player unit, whose object (beings_player_*.xml) is
+// rewritten as it's read: the model and material names, the borrowed model's part names, and the visible meshes.
+// Everything that makes it a player (animation set "wesley", group "player", Wesley's attachment points, bodies)
+// stays: the NPC objects have their own animation set and group "enemy", and spawning player_spider with one of them
+// crashed (18 Dec 18:27). The models' collision parts (*_Head_col, *_Spine1_col...) all have the same names.
+//   Arana / Cathy (18 Dec): player_spider's object, for the spiderGirl / khaty models.
+//   Pekwarski / Caroline (20 Dec): player_bodyguard's object (bodyguard model, bodyGuard02 materials), for the
+//     pekwarski / caroline models. The grey enemy bodyguards (beings_bodyguard_grey, beings_cs_bodyguard_grey) have
+//     the same <diesel> line, so only an object with animation set "wesley" (the player's) is rewritten.
+//   The Immortal unmasked / scarred (20 Dec): player_immortal's object (the french_leader model, bandaged head
+//     head2_mesh) with head1 (beings_french_leader) or head3 (beings_french_leader_deformed, right eye hidden)
+//     shown instead. Same model, so no names change.
 struct Model {
-  const char* name;
+  const char* host_diesel;   // the borrowed object's <diesel ...> start, as in the file
+  const char* new_diesel;    // what it becomes, or nullptr to keep it
+  const char* parts_from;    // text replaced in the rest of the object (part names), or nullptr
+  const char* parts_to;
+  const char* mesh_prefix;   // visible meshes: <mesh_prefix>_<mesh>_mesh
   std::vector<const char*> meshes;
+  // Meshes of the model listed hidden: a mesh the graphic group doesn't name is drawn (20 Dec: the Immortal's
+  // unmasked head showed with the bandaged head2 and the NPC body_mesh, flickering, when only the shown ones were
+  // listed). Arana / Cathy / Pekwarski / Caroline list all their model's meshes (as the NPC objects, none hidden).
+  std::vector<const char*> hidden = {};
 };
+const char* const kSpider = "<diesel file=\"spider\" materials=\"spider\"";
+const char* const kBodyguard = "<diesel file=\"bodyguard\" materials=\"bodyGuard02\"";
+const char* const kImmortal = "<diesel file=\"french_leader\" materials=\"frenchLeaderBandage\"";
 const std::map<std::string, Model> kModels = {
-    {"arana", {"spiderGirl", {"head", "hands", "body", "eyes"}}},  // as the game's own unused beings_player_arana
-    {"cathy", {"khaty", {"arms", "body", "eyes", "hair"}}}};
+    // as the game's own unused beings_player_arana
+    {"arana", {kSpider, "<diesel file=\"spiderGirl\" materials=\"spiderGirl\"", "spider", "spiderGirl", "spiderGirl",
+               {"head", "hands", "body", "eyes"}}},
+    {"cathy", {kSpider, "<diesel file=\"khaty\" materials=\"khaty\"", "spider", "khaty", "khaty",
+               {"arms", "body", "eyes", "hair"}}},
+    // as beings_pekwarski / beings_caroline (the NPCs)
+    {"pekwarski", {kBodyguard, "<diesel file=\"pekwarski\" materials=\"pekwarski\"", "bodyguard_", "pekwarski_",
+                   "pekwarski", {"head", "eyes", "hands", "body"}}},
+    {"caroline", {kBodyguard, "<diesel file=\"caroline\" materials=\"caroline\"", "bodyguard_", "caroline_",
+                  "caroline", {"head", "teeth", "hair", "body", "hands", "eyes"}}},
+    // player_immortal's own meshes (bodyplay: the player's body) with another head
+    {"immortal", {kImmortal, nullptr, nullptr, nullptr, "frenchLeader",
+                  {"hands", "eyeRight", "eyeLeft", "teethUp", "teethDown", "legs", "head1", "bodyplay"},
+                  {"body", "head2", "head3"}}},
+    {"immortalscarred", {kImmortal, nullptr, nullptr, nullptr, "frenchLeader",
+                         {"hands", "eyeLeft", "teethUp", "teethDown", "legs", "head3", "bodyplay"},
+                         {"eyeRight", "body", "head1", "head2"}}}};
 
 std::string ReplaceAll(std::string s, std::string_view from, std::string_view to) {
   for (size_t at = s.find(from); at != std::string::npos; at = s.find(from, at + to.size()))
@@ -70,28 +103,38 @@ std::string ReplaceAll(std::string s, std::string_view from, std::string_view to
   return s;
 }
 
-// beings_player_spider's text, if it's in this read whole, rewritten for `model` in the same number of bytes.
+// The borrowed player object's text, if it's in this read whole, rewritten for `model` in the same number of bytes.
 void RewriteObject(uint8_t* data, uint32_t size, const Model& model) {
   static const std::string head = "<dynamic_object>";
-  static const std::string diesel = "<diesel file=\"spider\" materials=\"spider\"";
   static const std::string tail = "</dynamic_object>";
+  static const std::string player_anims = "<animation_set name=\"wesley\"/>";
+  const std::string diesel = model.host_diesel;
   const std::string_view text(reinterpret_cast<const char*>(data), size);
   for (size_t at = text.find(diesel); at != std::string_view::npos; at = text.find(diesel, at + 1)) {
     const size_t start = text.rfind(head, at);
     const size_t end = text.find(tail, at);
     if (start == std::string_view::npos || at - start > 64 || end == std::string_view::npos) continue;
     const size_t length = end + tail.size() - start;
-    std::string out(text.substr(start, length));
+    // Only the player's object: an NPC object with the same model line has its own animation set.
+    const size_t anims = text.find("<animation_set", at);
+    if (anims == std::string_view::npos || anims > end || text.compare(anims, player_anims.size(), player_anims) != 0)
+      continue;
+    const std::string header(text.substr(start, at - start));
+    std::string rest(text.substr(at + diesel.size(), length - (at - start) - diesel.size()));
+    if (model.parts_from) rest = ReplaceAll(std::move(rest), model.parts_from, model.parts_to);
     // The visible meshes: the target model's own.
-    const size_t group = out.find("<graphic_group name=\"body\"");
-    const size_t group_end = group == std::string::npos ? group : out.find("</graphic_group>", group);
-    const size_t inner = group == std::string::npos ? group : out.find('>', group);
+    const size_t group = rest.find("<graphic_group name=\"body\"");
+    const size_t group_end = group == std::string::npos ? group : rest.find("</graphic_group>", group);
+    const size_t inner = group == std::string::npos ? group : rest.find('>', group);
     if (group_end == std::string::npos || inner == std::string::npos || inner > group_end) continue;
     std::string meshes = "\n";
     for (const char* m : model.meshes)
-      meshes += std::string("<object name=\"spider_") + m + "_mesh\" shadow_caster=\"true\"/>\n";
-    out.replace(inner + 1, group_end - inner - 1, meshes);
-    out = ReplaceAll(std::move(out), "spider", model.name);
+      meshes += std::string("<object name=\"") + model.mesh_prefix + "_" + m + "_mesh\" shadow_caster=\"true\"/>\n";
+    for (const char* m : model.hidden)
+      meshes += std::string("<object name=\"") + model.mesh_prefix + "_" + m +
+                "_mesh\" shadow_caster=\"true\" hidden=\"true\"/>\n";
+    rest.replace(inner + 1, group_end - inner - 1, meshes);
+    std::string out = header + (model.new_diesel ? model.new_diesel : diesel) + rest;
     // Room for longer names: indentation dropped.
     std::string packed;
     packed.reserve(out.size());
@@ -107,7 +150,8 @@ void RewriteObject(uint8_t* data, uint32_t size, const Model& model) {
     static bool told = false;
     if (!told) {
       told = true;
-      REXLOG_INFO("player_character: player_spider's object now uses the {} model", model.name);
+      REXLOG_INFO("player_character: the borrowed player object now shows {} ({} meshes)", model.mesh_prefix,
+                  model.meshes.size());
     }
   }
 }
@@ -178,7 +222,7 @@ void PatchLoaded(uint32_t main_proto) {
 
 namespace wwof::player_character {
 
-// Every file read (SDK patch 0045, NtReadFile): player_spider's model swapped when a choice borrows that unit. (The
+// Every file read (SDK patch 0045, NtReadFile): the borrowed player object rewritten when a choice needs it. (The
 // guest read wrapper sub_829D83C8 doesn't see every read: the bundle is also read through a stored pointer to the
 // NtReadFile thunk, 0x82D63DC8; 18 Dec 18:13 the swap never ran from there.)
 namespace {
