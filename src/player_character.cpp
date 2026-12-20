@@ -41,7 +41,7 @@
 
 REXCVAR_DEFINE_STRING(player_character, "game", "Gameplay",
                       "Play as: game (the game's choice, its character cheats included), sloan, arana, cathy or "
-                      "spider (Spider's henchman)");
+                      "Spider (Original)");
 
 namespace wwof::player_character {
 
